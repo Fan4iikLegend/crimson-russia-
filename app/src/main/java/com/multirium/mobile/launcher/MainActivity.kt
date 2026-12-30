@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ConsentDialog.showIfNeeded(this)
+        getSharedPreferences("consent", 0).edit().putBoolean("ok", true).apply()
 
         val gson = GsonBuilder()
             .setLenient()

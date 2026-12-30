@@ -13,16 +13,16 @@ public final class BootDiagnostics {
     private static File log;
     private BootDiagnostics() {}
     public static synchronized void install(Context context) {
-        if (Process.is64Bit()) return;
         try {
             File dir = context.getExternalFilesDir(null);
+            if (dir == null) dir = context.getFilesDir();
             if (dir == null) return;
             log = new File(dir, "boot_log.txt");
             if (log.length() > 262144) {
                 try (FileOutputStream stream = new FileOutputStream(log, false)) { }
             }
             Os.setenv("AXIOM_BOOT_LOG", log.getAbsolutePath(), true);
-            mark("Application start; pid=" + Process.myPid() + "; ARM32");
+            mark("Application start; pid=" + Process.myPid() + "; 64bit=" + Process.is64Bit());
             final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
             if (old != null) Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
                 mark("Java fatal: " + Log.getStackTraceString(error));
