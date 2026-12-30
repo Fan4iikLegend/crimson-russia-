@@ -27,7 +27,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
-      - name: Build ARM APKs
+      - name: Build universal ARM APK
         env:
           ORG_GRADLE_PROJECT_axiomAbi: all
         run: ./gradlew --no-daemon assembleRelease
@@ -35,7 +35,7 @@ jobs:
       - name: Rename APK artifacts
         run: |
           mkdir -p dist
-          find app/build/outputs/apk/release -name '*.apk' -exec cp -v {} dist/ \;
+          find app/build/outputs/apk/release -name '*.apk' -exec cp -v {} dist/МАЛИНОВАЯ_РОССИЯ_v1.0.1.apk \;
           cd dist
           for apk in *.apk; do
             sha256sum "$apk" > "$apk.sha256"
