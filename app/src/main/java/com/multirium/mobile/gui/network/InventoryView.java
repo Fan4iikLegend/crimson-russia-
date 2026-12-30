@@ -37,7 +37,8 @@ public final class InventoryView extends View {
     private static final int CELL = 0xFF252932;
     private static final int CELL_EMPTY = 0xFF20242C;
     private static final float DESIGN_W = 1280f;
-    private static final float DESIGN_H = 720f;
+    private static final float DESIGN_H = 640f;
+    private static final int PAGE_SIZE = 18;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Map<Integer, Bitmap> images = new HashMap<>();
@@ -46,13 +47,14 @@ public final class InventoryView extends View {
     private final Typeface bold;
     private final Typeface body;
     private final Typeface header;
-    private float scale = 1f;
-    private float offsetX;
-    private float offsetY;
+    private float scaleX = 1f;
+    private float scaleY = 1f;
     private float downX;
     private float downY;
     private int downSlot = -1;
+    private long downTime;
     private int selected = -1;
+    private int inventoryPage;
     private int modal;
     private int amount = 1;
     private int health = 100;
@@ -151,14 +153,12 @@ public final class InventoryView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        scale = Math.min(getWidth() / DESIGN_W, getHeight() / DESIGN_H);
-        if (scale <= 0f) return;
-        offsetX = (getWidth() - DESIGN_W * scale) / 2f;
-        offsetY = (getHeight() - DESIGN_H * scale) / 2f;
+        scaleX = getWidth() / DESIGN_W;
+        scaleY = getHeight() / DESIGN_H;
+        if (scaleX <= 0f || scaleY <= 0f) return;
         canvas.drawColor(0xD90B0D12);
         canvas.save();
-        canvas.translate(offsetX, offsetY);
-        canvas.scale(scale, scale);
+        canvas.scale(scaleX, scaleY);
 
         drawBackground(canvas);
         drawHeader(canvas);
@@ -171,63 +171,71 @@ public final class InventoryView extends View {
     }
 
     private void drawBackground(Canvas canvas) {
-        rect(canvas, 12, 12, 1256, 696, 20, 0xFF11141A);
-        rect(canvas, 20, 20, 1240, 680, 16, PANEL);
-        rect(canvas, 20, 82, 1240, 2, 1, 0xFF343943);
-        rect(canvas, 310, 96, 2, 584, 1, 0xFF343943);
-        rect(canvas, 946, 96, 2, 584, 1, 0xFF343943);
-        rect(canvas, 27, 96, 270, 584, 14, 0xFF20242C);
-        rect(canvas, 320, 96, 616, 584, 14, 0xFF171A20);
-        rect(canvas, 956, 96, 292, 584, 14, 0xFF20242C);
+        rect(canvas, 0, 0, DESIGN_W, DESIGN_H, 0, 0xF0191A1C);
+        rect(canvas, 0, 82, DESIGN_W, 2, 0, 0xFF101113);
+        rect(canvas, 0, 500, DESIGN_W, 2, 0, 0xFF101113);
     }
 
     private void drawHeader(Canvas canvas) {
-        txt(canvas, "ИНВЕНТАРЬ", 44, 61, 29, WHITE, header, Paint.Align.LEFT);
-        txt(canvas, "ПЕРСОНАЖ", 328, 61, 18, TEXT, bold, Paint.Align.LEFT);
-        txt(canvas, String.format(Locale.US, "%.2f / 50.00 кг", weight / 1000f),
-                1184, 59, 17, TEXT, bold, Paint.Align.RIGHT);
-        rect(canvas, 1081, 44, 103, 5, 2, 0xFF353943);
-        rect(canvas, 1081, 44, Math.min(103, Math.max(0, weight / 50000f * 103)), 5, 2, ACCENT);
-        button(canvas, "×", 1190, 30, 32, 32, 0xFF2D323C);
+        chip(canvas, "♟  ПЕРСОНАЖ", 45, 34, 166, 38);
+        chip(canvas, "▣  ПРЕДМЕТЫ", 222, 34, 157, 38);
+        chip(canvas, "HP  " + health, 390, 34, 84, 38);
+        chip(canvas, "БРОНЯ  " + armor, 484, 34, 92, 38);
+        txt(canvas, "ВАШ ИНВЕНТАРЬ", 797, 50, 27, WHITE, header, Paint.Align.CENTER);
+        txt(canvas, "▣   ВЕС: " + String.format(Locale.US, "%.0f / 25", weight / 1000f),
+                1126, 45, 15, TEXT, bold, Paint.Align.RIGHT);
+        button(canvas, "×", 1214, 15, 43, 43, 0xFF36373B);
+        button(canvas, inventoryPage == 0 ? "1/2 ›" : "‹ 2/2", 962, 25, 82, 34, 0xFF26272A);
+    }
+
+    private void chip(Canvas canvas, String label, float x, float y, float width, float height) {
+        rect(canvas, x, y, width, height, 16, 0xFF27282B);
+        fitText(canvas, label, x + width / 2f, y + height / 2f + 5, 12, WHITE, bold, width - 12);
+    }
+
+    private void drawTrash(Canvas canvas, float x, float y, float width, float height) {
+        rect(canvas, x, y, width, height, 15, 0xFF291D20);
+        paint.setColor(0xFFE84450);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.drawRoundRect(x + width * .39f, y + height * .33f,
+                x + width * .61f, y + height * .70f, 4, 4, paint);
+        canvas.drawRoundRect(x + width * .35f, y + height * .27f,
+                x + width * .65f, y + height * .33f, 3, 3, paint);
+        canvas.drawRect(x + width * .44f, y + height * .22f,
+                x + width * .56f, y + height * .26f, paint);
     }
 
     private void drawCharacter(Canvas canvas) {
-        stat(canvas, "ЗДОРОВЬЕ", health, 114, 0xFFE85461);
-        stat(canvas, "БРОНЯ", armor, 144, 0xFF7B91C7);
-        stat(canvas, "СЫТОСТЬ", hunger, 174, 0xFFE6A949);
-
         Bitmap preview = ModelPreview.get(skin, 0, 35);
         if (preview != null) {
             paint.setColor(WHITE);
-            canvas.drawBitmap(preview, null, new RectF(81, 192, 242, 425), paint);
+            canvas.drawBitmap(preview, null, new RectF(210, 98, 340, 485), paint);
         } else {
-            txt(canvas, "ПЕРСОНАЖ", 162, 306, 16, TEXT, body, Paint.Align.CENTER);
+            txt(canvas, "ПЕРСОНАЖ", 275, 285, 16, TEXT, body, Paint.Align.CENTER);
             if (ModelPreview.request(skin, 0, 35)) postInvalidateDelayed(500);
         }
 
-        txt(canvas, "ЭКИПИРОВКА", 43, 456, 17, TEXT, header, Paint.Align.LEFT);
-        String[] labels = {"СИМ", "ТЕЛЕФОН", "СКИН", "АКСЕССУАР", "СЛОТ 5", "СЛОТ 6"};
+        String[] labels = {"СЛОТ 1", "СЛОТ 2", "СЛОТ 3", "СЛОТ 4", "СЛОТ 5", "СЛОТ 6"};
         for (int i = 0; i < 6; i++) {
-            float x = 40 + (i % 2) * 128;
-            float y = 470 + (i / 2) * 63;
-            drawSlot(canvas, i + 24, x, y, 118, 56, labels[i]);
+            float x = i % 2 == 0 ? 45 : 405;
+            float y = 96 + (i / 2) * 124;
+            drawSlot(canvas, i + 24, x, y, 106, 110, labels[i]);
         }
-    }
-
-    private void stat(Canvas canvas, String label, int value, float y, int color) {
-        rect(canvas, 40, y - 15, 7, 20, 3, color);
-        txt(canvas, label, 58, y, 12, TEXT, bold, Paint.Align.LEFT);
-        txt(canvas, Integer.toString(value), 275, y, 14, WHITE, bold, Paint.Align.RIGHT);
     }
 
     private void drawGrid(Canvas canvas) {
-        txt(canvas, "ПРЕДМЕТЫ", 340, 125, 17, TEXT, header, Paint.Align.LEFT);
-        txt(canvas, "Перетащите предмет в слот экипировки", 918, 125, 12, 0xFF8F97A4, body, Paint.Align.RIGHT);
-        for (int i = 0; i < 24; i++) {
+        for (int i = 0; i < PAGE_SIZE; i++) {
             int col = i % 6;
             int row = i / 6;
-            drawSlot(canvas, i, 337 + col * 98, 143 + row * 130, 90, 120, null);
+            int slot = inventoryPage * PAGE_SIZE + i;
+            float x = 570 + col * 120;
+            float y = 95 + row * 136;
+            if (slot < 24) drawSlot(canvas, slot, x, y, 110, 112, null);
+            else rect(canvas, x, y, 110, 112, 15, CELL_EMPTY);
         }
+        int lastSlot = inventoryPage * PAGE_SIZE + PAGE_SIZE - 1;
+        if (lastSlot >= 24 || slots[lastSlot][0] == 0)
+            drawTrash(canvas, 570 + 5 * 120, 95 + 2 * 136, 110, 112);
     }
 
     private void drawSlot(Canvas canvas, int index, float x, float y, float width, float height, String emptyLabel) {
@@ -265,46 +273,34 @@ public final class InventoryView extends View {
             if (preview != null) {
                 paint.setColor(WHITE);
                 canvas.drawBitmap(preview, null,
-                        new RectF(x + width * .22f, y + 9, x + width * .78f, y + 79), paint);
+                        new RectF(x + width * .22f, y + 7, x + width * .78f, y + 70), paint);
             } else {
                 drawImage(canvas, itemId == 9 && model == 18926
-                        ? drawableId(catalog[itemId].icon) : 0, x + 20, y + 9, width - 40, 69);
+                        ? drawableId(catalog[itemId].icon) : 0, x + 16, y + 7, width - 32, 64);
                 if (ModelPreview.request(model, itemId == 9 ? 2 : 0, 35)) postInvalidateDelayed(500);
             }
         } else {
-            drawImage(canvas, drawableId(catalog[itemId].icon), x + 14, y + 9, width - 28, 69);
+            drawImage(canvas, drawableId(catalog[itemId].icon), x + 14, y + 7, width - 28, 64);
         }
     }
 
     private void drawDetails(Canvas canvas) {
-        txt(canvas, "ПРЕДМЕТ", 980, 125, 17, TEXT, header, Paint.Align.LEFT);
+        rect(canvas, 30, 510, 390, 94, 14, 0xFF27282B);
+        txt(canvas, "♟", 77, 570, 27, WHITE, bold, Paint.Align.CENTER);
+        txt(canvas, "ПРЕДЛОЖИТЬ ОБМЕН", 244, 570, 18, WHITE, header, Paint.Align.CENTER);
+        rect(canvas, 470, 510, 510, 94, 14, 0xFF27282B);
         if (selected < 0 || slots[selected][0] == 0) {
-            rect(canvas, 980, 151, 244, 214, 12, CELL_EMPTY);
-            txt(canvas, "Выберите предмет", 1102, 254, 16, 0xFF89919E, body, Paint.Align.CENTER);
-            txt(canvas, "для просмотра", 1102, 278, 16, 0xFF89919E, body, Paint.Align.CENTER);
-            detailButton(canvas, "ИСПОЛЬЗОВАТЬ", -10, 980, 395, false);
-            detailButton(canvas, "ИНФОРМАЦИЯ", -11, 980, 447, false);
-            detailButton(canvas, "ПРОДАТЬ", -12, 980, 499, false);
-            detailButton(canvas, "УДАЛИТЬ", -13, 980, 551, false);
-            return;
+            txt(canvas, "Выберите предмет", 725, 568, 15, 0xFF89919E, body, Paint.Align.CENTER);
+        } else {
+            int id = slots[selected][0];
+            Item item = catalog[id];
+            drawItemImage(canvas, selected, id, 483, 520, 58);
+            fitText(canvas, item.name + " (" + slots[selected][1] + " шт.)",
+                    560, 545, 15, WHITE, bold, 395);
+            drawDescription(canvas, item.description, 560, 574, 395, 11, 1);
         }
-
-        int id = slots[selected][0];
-        Item item = catalog[id];
-        rect(canvas, 980, 151, 244, 192, 12, 0xFF181B21);
-        drawItemImage(canvas, selected, id, 1002, 164, 200);
-        fitText(canvas, item.name, 1102, 371, 18, WHITE, bold, 230);
-        txt(canvas, "Количество: " + slots[selected][1], 982, 408, 13, TEXT, body, Paint.Align.LEFT);
-        txt(canvas, "Вес: " + String.format(Locale.US, "%.2f кг", item.grams / 1000f),
-                982, 432, 13, TEXT, body, Paint.Align.LEFT);
-        if (item.price > 0) txt(canvas, "Цена продажи: " + item.price + " ₽", 982, 456, 13, TEXT, body, Paint.Align.LEFT);
-        drawDescription(canvas, item.description, 982, 486, 235, 13, 3);
-        boolean usable = selected < 24;
-        boolean sellable = item.price > 0 && selected < 24;
-        detailButton(canvas, "ИСПОЛЬЗОВАТЬ", -10, 980, 535, usable);
-        detailButton(canvas, "ИНФОРМАЦИЯ", -11, 980, 583, true);
-        detailButton(canvas, "ПРОДАТЬ", -12, 980, 631, sellable);
-        detailButton(canvas, "УДАЛИТЬ", -13, 1107, 631, selected < 24);
+        detailButton(canvas, "ИСПОЛЬЗОВАТЬ", -10, 990, 510, 265, 94,
+                selected >= 0 && selected < 24 && slots[selected][0] != 0);
     }
 
     private void drawDescription(Canvas canvas, String text, float x, float y, float maxWidth, float size, int maxLines) {
@@ -331,40 +327,38 @@ public final class InventoryView extends View {
             txt(canvas, line.toString(), x, y + row * 17, size, TEXT, body, Paint.Align.LEFT);
     }
 
-    private void detailButton(Canvas canvas, String title, int code, float x, float y, boolean enabled) {
-        int color = !enabled ? 0xFF333943 : code == -10 ? 0xFFB32234 : 0xFF303640;
-        float width = code == -12 || code == -13 ? 117 : 244;
-        rect(canvas, x, y, width, 40, 8, color);
-        if (enabled) border(canvas, x, y, width, 40, 8,
-                code == -10 ? 0xFFEA5361 : 0xFF444B58, 1);
-        fitText(canvas, title, x + width / 2f, y + 26, 12,
-                enabled ? WHITE : 0xFF777F8B, bold, width - 12);
+    private void detailButton(Canvas canvas, String title, int code, float x, float y,
+                              float width, float height, boolean enabled) {
+        int color = !enabled ? 0xFF4A3D17 : 0xFFFFC527;
+        rect(canvas, x, y, width, height, 12, color);
+        fitText(canvas, title, x + width / 2f, y + height / 2f + 5, 17,
+                enabled ? 0xFF181818 : 0xFFAAA08A, bold, width - 12);
     }
 
     private void drawModal(Canvas canvas) {
         rect(canvas, 0, 0, DESIGN_W, DESIGN_H, 0, 0xA8000000);
-        rect(canvas, 376, 194, 528, 332, 18, 0xFF222630);
-        border(canvas, 376, 194, 528, 332, 18, 0xFF414854, 1);
+        rect(canvas, 376, 153, 528, 334, 18, 0xFF222630);
+        border(canvas, 376, 153, 528, 334, 18, 0xFF414854, 1);
         Item item = catalog[slots[selected][0]];
         String title = modal == 2 ? "Информация" : modal == 3 ? "Продать предмет"
                 : modal == 4 ? "Удалить предмет" : item.name;
-        txt(canvas, title, 410, 236, 21, WHITE, bold, Paint.Align.LEFT);
+        txt(canvas, title, 410, 201, 21, WHITE, bold, Paint.Align.LEFT);
         drawDescription(canvas, modal == 2 ? item.description :
                 "Количество: " + slots[selected][1] + "    Вес: " +
                         String.format(Locale.US, "%.2f кг", item.grams / 1000f),
-                410, 274, 450, 15, 4);
+                410, 242, 450, 15, 4);
         if (modal == 3 || modal == 4) {
-            button(canvas, "−", 425, 384, 48, 40, 0xFF343A45);
-            button(canvas, Integer.toString(amount), 485, 384, 82, 40, 0xFF181B21);
-            button(canvas, "+", 579, 384, 48, 40, 0xFF343A45);
-            if (modal == 3) txt(canvas, (amount * item.price) + " ₽", 850, 410, 16, 0xFF91DC91, bold, Paint.Align.RIGHT);
+            button(canvas, "−", 425, 334, 48, 44, 0xFF343A45);
+            button(canvas, Integer.toString(amount), 485, 334, 82, 44, 0xFF181B21);
+            button(canvas, "+", 579, 334, 48, 44, 0xFF343A45);
+            if (modal == 3) txt(canvas, (amount * item.price) + " ₽", 850, 362, 16, 0xFF91DC91, bold, Paint.Align.RIGHT);
         }
         String action = modal == 1
                 ? (slots[selected][0] == 1 ? (selected >= 24 ? "Извлечь" : "Вставить")
                 : slots[selected][0] == 9 ? (selected >= 24 ? "Снять" : "Надеть") : "Использовать")
                 : modal == 2 ? "Понятно" : modal == 3 ? "Продать" : "Удалить";
-        button(canvas, action, 410, 458, 220, 48, modal == 4 ? 0xFFB34343 : 0xFFB32234);
-        button(canvas, "Назад", 646, 458, 220, 48, 0xFF343A45);
+        button(canvas, action, 410, 417, 220, 52, modal == 4 ? 0xFFB34343 : 0xFFB32234);
+        button(canvas, "Назад", 646, 417, 220, 52, 0xFF343A45);
     }
 
     private void button(Canvas canvas, String title, float x, float y, float width, float height, int color) {
@@ -440,31 +434,39 @@ public final class InventoryView extends View {
     }
 
     private int hitSlot(float x, float y) {
-        if (x >= 337 && x <= 337 + 6 * 98 && y >= 143 && y < 143 + 4 * 130) {
-            int col = (int) ((x - 337) / 98);
-            int row = (int) ((y - 143) / 130);
-            float localX = (x - 337) % 98;
-            float localY = (y - 143) % 130;
-            if (col < 6 && row < 4 && localX <= 90 && localY <= 120) return row * 6 + col;
+        if (x >= 570 && x < 570 + 6 * 120 && y >= 95 && y < 95 + 3 * 136) {
+            int col = (int) ((x - 570) / 120);
+            int row = (int) ((y - 95) / 136);
+            float localX = (x - 570) % 120;
+            float localY = (y - 95) % 136;
+            if (col < 6 && row < 3 && localX <= 110 && localY <= 112) {
+                int slot = inventoryPage * PAGE_SIZE + row * 6 + col;
+                if (slot >= 24) return slot == inventoryPage * PAGE_SIZE + PAGE_SIZE - 1 ? -2 : -1;
+                if (slot == inventoryPage * PAGE_SIZE + PAGE_SIZE - 1 && slots[slot][0] == 0)
+                    return -2;
+                return slot;
+            }
         }
-        if (x >= 40 && x <= 40 + 2 * 128 && y >= 470 && y < 470 + 3 * 63) {
-            int col = (int) ((x - 40) / 128);
-            int row = (int) ((y - 470) / 63);
-            float localX = (x - 40) % 128;
-            float localY = (y - 470) % 63;
-            if (col < 2 && row < 3 && localX <= 118 && localY <= 56) return 24 + row * 2 + col;
+        if (y >= 96 && y < 96 + 3 * 124) {
+            int row = (int) ((y - 96) / 124);
+            for (int col = 0; col < 2; col++) {
+                float left = col == 0 ? 45 : 405;
+                if (x >= left && x <= left + 106 && (y - 96) % 124 <= 110)
+                    return 24 + row * 2 + col;
+            }
         }
         return -1;
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if (scale <= 0f) return true;
-        float x = (event.getX() - offsetX) / scale;
-        float y = (event.getY() - offsetY) / scale;
+        if (scaleX <= 0f || scaleY <= 0f) return true;
+        float x = event.getX() / scaleX;
+        float y = event.getY() / scaleY;
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             downX = x;
             downY = y;
             downSlot = hitSlot(x, y);
+            downTime = event.getEventTime();
             return true;
         }
         if (event.getActionMasked() != MotionEvent.ACTION_UP) return true;
@@ -476,22 +478,37 @@ public final class InventoryView extends View {
             return true;
         }
 
-        if (x >= 1184 && y <= 78) {
+        if (x >= 1200 && y <= 64) {
             if (listener != null) listener.closeRequested();
             return true;
         }
 
+        if (inside(x, y, 962, 25, 82, 34)) {
+            inventoryPage = 1 - inventoryPage;
+            selected = -1;
+            invalidate();
+            return true;
+        }
+
         int endSlot = hitSlot(x, y);
-        if (dragged && downSlot >= 0 && downSlot < 24 && endSlot >= 0 && endSlot != downSlot) {
+        if (dragged && downSlot >= 0 && downSlot < 24 && endSlot == -2) {
+            selected = downSlot;
+            modal = 4;
+        } else if (dragged && downSlot >= 0 && downSlot < 24 && endSlot >= 0 && endSlot != downSlot) {
             selected = endSlot;
             if (listener != null) listener.action(4, downSlot, endSlot, 0);
+        } else if (endSlot == -2 && downSlot == -2) {
+            if (selected >= 0 && selected < 24 && slots[selected][0] != 0) modal = 4;
         } else if (endSlot >= 0 && endSlot == downSlot) {
-            selected = slots[endSlot][0] == 0 ? -1 : endSlot;
+            if (event.getEventTime() - downTime >= 500 && endSlot < 24 && slots[endSlot][0] != 0) {
+                selected = endSlot;
+                modal = catalog[slots[endSlot][0]].price > 0 ? 3 : 4;
+            } else {
+                selected = slots[endSlot][0] == 0 ? -1 : endSlot;
+            }
         } else if (selected >= 0 && slots[selected][0] != 0) {
-            if (inside(x, y, 980, 535, 244, 40) && selected < 24) modal = 1;
-            else if (inside(x, y, 980, 583, 244, 40)) modal = 2;
-            else if (inside(x, y, 980, 631, 117, 40) && catalog[slots[selected][0]].price > 0 && selected < 24) modal = 3;
-            else if (inside(x, y, 1107, 631, 117, 40) && selected < 24) modal = 4;
+            if (inside(x, y, 990, 510, 265, 94) && selected < 24) modal = 1;
+            else if (inside(x, y, 470, 510, 510, 94)) modal = 2;
             amount = 1;
         }
         invalidate();
@@ -500,16 +517,16 @@ public final class InventoryView extends View {
     }
 
     private void handleModalTouch(float x, float y) {
-        if ((modal == 3 || modal == 4) && inside(x, y, 425, 384, 48, 40)) {
+        if ((modal == 3 || modal == 4) && inside(x, y, 425, 334, 48, 44)) {
             amount = Math.max(1, amount - 1);
-        } else if ((modal == 3 || modal == 4) && inside(x, y, 579, 384, 48, 40)) {
+        } else if ((modal == 3 || modal == 4) && inside(x, y, 579, 334, 48, 44)) {
             amount = Math.min(slots[selected][1], amount + 1);
-        } else if (inside(x, y, 410, 458, 220, 48)) {
+        } else if (inside(x, y, 410, 417, 220, 52)) {
             int action = modal == 1 ? 1 : modal == 3 ? 2 : modal == 4 ? 3 : 0;
             int slot = selected;
             modal = 0;
             if (action != 0 && listener != null) listener.action(action, slot, -1, amount);
-        } else if (inside(x, y, 646, 458, 220, 48) || !inside(x, y, 376, 194, 528, 332)) {
+        } else if (inside(x, y, 646, 417, 220, 52) || !inside(x, y, 376, 153, 528, 334)) {
             modal = 0;
         }
     }

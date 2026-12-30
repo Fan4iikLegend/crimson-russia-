@@ -16,32 +16,17 @@ final class CrimsonHome extends FrameLayout {
     CrimsonHome(Activity activity) {
         super(activity);
         a = activity;
-        setBackgroundColor(0xff111318);
+        setBackgroundColor(0xff0c0d18);
         stage = stage(this);
-        stage.setBackground(roundRect(0xff171a21, 24));
-        FrameLayout accent = at(stage, 0, 72, 99, 7, 286);
-        paint(accent, 0xffff3548);
-        Button title = button(stage, 0, "МАЛИНОВАЯ РОССИЯ", 0, 111, 110, 680, 76, 62);
-        title.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        Button subtitle = button(stage, 0, "РОЛЕВАЯ ИГРА • МОБИЛЬНАЯ ВЕРСИЯ", 0, 114, 188, 540, 40, 27);
-        subtitle.setTextColor(0xffc8cbd2);
-        subtitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        Button project = button(stage, 0, "МОБИЛЬНЫЙ ИГРОВОЙ ПРОЕКТ", 0, 114, 233, 520, 34, 18);
-        project.setTextColor(0xff868d99);
-        project.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-
-        button(stage, R.id.lr40_play_bg, "ИГРАТЬ  ▶", 0xffff3548, 72, 390, 320, 82, 35);
-        button(stage, R.id.lr40_social_vk, "САЙТ", 0xff242832, 744, 109, 142, 58, 22);
-        button(stage, R.id.lr40_social_tg, "ФОРУМ", 0xff242832, 898, 109, 142, 58, 22);
-        button(stage, R.id.lr40_social_ds, "МАГАЗИН", 0xff242832, 1052, 109, 142, 58, 22);
-        button(stage, R.id.lr40_user_bg, "ПРОФИЛЬ", 0xff242832, 744, 181, 450, 58, 22);
-        button(stage, R.id.lr40_server_panel, "ВЫБРАТЬ СЕРВЕР", 0xff20242c, 744, 253, 450, 66, 22);
-        Button server = button(stage, R.id.lr40_server_name, "МАЛИНОВАЯ РОССИЯ", 0, 762, 270, 345, 34, 18);
-        server.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        button(stage, R.id.lr40_server_change, "СМЕНИТЬ  ›", 0xff303641, 1052, 270, 142, 34, 14);
-        button(stage, 0, "⚙", 0xff252a33, 1135, 28, 58, 58, 34).setOnClickListener(v -> settings());
-        for (int id : new int[]{R.id.lr40_play_circle, R.id.lr40_play_icon, R.id.lr40_play_label, R.id.lr40_user_icon,
-                R.id.lr40_user_name, R.id.lr40_server_caption, R.id.lr40_social_yt}) hidden(id);
+        button(stage, R.id.lr40_play_bg, "ИГРАТЬ  ▶", 0xffff2525, 62, 453, 249, 69, 34);
+        button(stage, R.id.lr40_social_vk, "САЙТ", 0xffffffff, 441, 33, 216, 67, 32).setTextColor(0xff979797);
+        button(stage, R.id.lr40_social_tg, "ФОРУМ", 0xff3f20fd, 657, 33, 216, 67, 32);
+        button(stage, R.id.lr40_social_ds, "МАГАЗИН", 0xffd61919, 873, 33, 216, 67, 32);
+        button(stage, 0, "⚙", 0, 1112, 36, 59, 59, 42).setOnClickListener(v -> settings());
+        button(stage, R.id.lr40_server_name, "", 0, 62, 535, 249, 36, 20);
+        for (int id : new int[]{R.id.lr40_play_circle, R.id.lr40_play_icon, R.id.lr40_play_label,
+                R.id.lr40_user_bg, R.id.lr40_user_icon, R.id.lr40_server_panel, R.id.lr40_server_caption,
+                R.id.lr40_server_change, R.id.lr40_social_yt}) hidden(id);
         hidden(R.id.lr40_user_name);
     }
 
@@ -50,11 +35,6 @@ final class CrimsonHome extends FrameLayout {
         v.setId(id);
         v.setVisibility(GONE);
         addView(v);
-    }
-
-    private void slide(int x, int res, String text) {
-        image(at(stage, 0, x, 194, 335, 171), res);
-        button(stage, 0, text, 0, x, 372, 335, 30, 18);
     }
 
     private void settings() {
@@ -137,14 +117,6 @@ final class CrimsonHome extends FrameLayout {
         return g;
     }
 
-    private ImageView image(FrameLayout parent, int res) {
-        ImageView i = new ImageView(a);
-        i.setImageResource(res);
-        i.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        parent.addView(i, new LayoutParams(-1, -1));
-        return i;
-    }
-
     private FrameLayout stage(FrameLayout parent) {
         FrameLayout s = new FrameLayout(a);
         s.setClipChildren(false);
@@ -161,12 +133,4 @@ final class CrimsonHome extends FrameLayout {
         return s;
     }
 
-    private static void poly(Canvas c, int color, float... p) {
-        Path path = new Path();
-        path.moveTo(p[0], p[1]);
-        for (int i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1]);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(color);
-        c.drawPath(path, paint);
-    }
 }

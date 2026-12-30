@@ -35,7 +35,7 @@ jobs:
       - name: Rename APK artifacts
         run: |
           mkdir -p dist
-          find app/build/outputs/apk/release -name '*.apk' -exec cp -v {} dist/МАЛИНОВАЯ_РОССИЯ_v1.0.4.apk \;
+          find app/build/outputs/apk/release -name '*.apk' -exec cp -v {} dist/МАЛИНОВАЯ_РОССИЯ_v1.0.5.apk \;
           cd dist
           for apk in *.apk; do
             sha256sum "$apk" > "$apk.sha256"

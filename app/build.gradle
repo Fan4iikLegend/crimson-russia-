@@ -11,8 +11,8 @@ android {
         applicationId "com.M3moryDev.tg"
         minSdk 26
         targetSdk 34
-        versionCode 218
-        versionName "1.0.4"
+        versionCode 219
+        versionName "1.0.5"
 
         multiDexEnabled true
 
