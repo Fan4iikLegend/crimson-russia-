@@ -16,27 +16,32 @@ final class CrimsonHome extends FrameLayout {
     CrimsonHome(Activity activity) {
         super(activity);
         a = activity;
-        setBackgroundColor(0xff0c0d18);
-        image(this, R.drawable.cr_map).setAlpha(.25f);
+        setBackgroundColor(0xff111318);
         stage = stage(this);
-        stage.addView(new View(a) {
-            @Override protected void onDraw(Canvas c) {
-                poly(c, 0xffffffff, 835, 603, 1185, 174, 1322, 174, 1000, 603);
-                poly(c, 0xff3f20fd, 847, 608, 1250, 168, 1347, 168, 1010, 608);
-                poly(c, 0xffff2525, 930, 614, 1280, 235, 1320, 614);
-            }
-        }, new LayoutParams(1280, 593));
-        image(at(stage, 0, 715, 344, 896, 370), R.drawable.cr_car);
-        slide(62, R.drawable.cr_slide1, "Уникальная система настроек");
-        slide(439, R.drawable.cr_slide2, "Новое донат - меню.");
-        button(stage, R.id.lr40_play_bg, "ИГРАТЬ  ▶", 0xffff2525, 62, 453, 249, 69, 34);
-        button(stage, R.id.lr40_social_vk, "САЙТ", 0xffffffff, 441, 33, 216, 67, 32).setTextColor(0xff979797);
-        button(stage, R.id.lr40_social_tg, "ФОРУМ", 0xff3f20fd, 657, 33, 216, 67, 32);
-        button(stage, R.id.lr40_social_ds, "МАГАЗИН", 0xffd61919, 873, 33, 216, 67, 32);
-        button(stage, 0, "⚙", 0, 1112, 36, 59, 59, 42).setOnClickListener(v -> settings());
-        button(stage, R.id.lr40_server_name, "", 0, 62, 535, 249, 36, 20);
-        for (int id : new int[]{R.id.lr40_play_circle, R.id.lr40_play_icon, R.id.lr40_play_label, R.id.lr40_user_bg, R.id.lr40_user_icon,
-                R.id.lr40_server_panel, R.id.lr40_server_caption, R.id.lr40_server_change, R.id.lr40_social_yt}) hidden(id);
+        stage.setBackground(roundRect(0xff171a21, 24));
+        FrameLayout accent = at(stage, 0, 72, 99, 7, 286);
+        paint(accent, 0xffff3548);
+        Button title = button(stage, 0, "МАЛИНОВАЯ РОССИЯ", 0, 111, 110, 680, 76, 62);
+        title.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        Button subtitle = button(stage, 0, "РОЛЕВАЯ ИГРА • МОБИЛЬНАЯ ВЕРСИЯ", 0, 114, 188, 540, 40, 27);
+        subtitle.setTextColor(0xffc8cbd2);
+        subtitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        Button project = button(stage, 0, "МОБИЛЬНЫЙ ИГРОВОЙ ПРОЕКТ", 0, 114, 233, 520, 34, 18);
+        project.setTextColor(0xff868d99);
+        project.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+
+        button(stage, R.id.lr40_play_bg, "ИГРАТЬ  ▶", 0xffff3548, 72, 390, 320, 82, 35);
+        button(stage, R.id.lr40_social_vk, "САЙТ", 0xff242832, 744, 109, 142, 58, 22);
+        button(stage, R.id.lr40_social_tg, "ФОРУМ", 0xff242832, 898, 109, 142, 58, 22);
+        button(stage, R.id.lr40_social_ds, "МАГАЗИН", 0xff242832, 1052, 109, 142, 58, 22);
+        button(stage, R.id.lr40_user_bg, "ПРОФИЛЬ", 0xff242832, 744, 181, 450, 58, 22);
+        button(stage, R.id.lr40_server_panel, "ВЫБРАТЬ СЕРВЕР", 0xff20242c, 744, 253, 450, 66, 22);
+        Button server = button(stage, R.id.lr40_server_name, "МАЛИНОВАЯ РОССИЯ", 0, 762, 270, 345, 34, 18);
+        server.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        button(stage, R.id.lr40_server_change, "СМЕНИТЬ  ›", 0xff303641, 1052, 270, 142, 34, 14);
+        button(stage, 0, "⚙", 0xff252a33, 1135, 28, 58, 58, 34).setOnClickListener(v -> settings());
+        for (int id : new int[]{R.id.lr40_play_circle, R.id.lr40_play_icon, R.id.lr40_play_label, R.id.lr40_user_icon,
+                R.id.lr40_user_name, R.id.lr40_server_caption, R.id.lr40_social_yt}) hidden(id);
         hidden(R.id.lr40_user_name);
     }
 
@@ -55,8 +60,7 @@ final class CrimsonHome extends FrameLayout {
     private void settings() {
         Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout bg = new FrameLayout(a);
-        bg.setBackgroundColor(0xff0c0d18);
-        image(bg, R.drawable.cr_map).setAlpha(.25f);
+        bg.setBackground(roundRect(0xff151820, 0));
         FrameLayout s = stage(bg);
         button(s, 0, "НАСТРОЙКИ", 0, 420, 25, 200, 40, 36);
         button(s, 0, "LAUNCHER", 0xffff2525, 640, 25, 185, 36, 32);
@@ -124,6 +128,13 @@ final class CrimsonHome extends FrameLayout {
         g.setColor(color);
         g.setCornerRadius(8);
         v.setBackground(g);
+    }
+
+    private static GradientDrawable roundRect(int color, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius);
+        return g;
     }
 
     private ImageView image(FrameLayout parent, int res) {

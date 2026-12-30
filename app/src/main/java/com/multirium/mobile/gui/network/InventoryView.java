@@ -1,61 +1,532 @@
 package com.multirium.mobile.gui.network;
-import android.content.Context; import android.widget.OverScroller; import android.os.SystemClock; import android.graphics.*; import android.util.AttributeSet; import android.view.*; import com.multirium.mobile.R; import org.json.*; import java.io.*; import java.util.*;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.view.View;
+
+import com.multirium.mobile.R;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/** Full-screen inventory with a large item grid, equipment slots and a persistent detail panel. */
 public final class InventoryView extends View {
- public interface Listener {void action(int action,int slot,int dest,int count);void closeRequested();}
- private Listener listener; private final Paint p=new Paint(3); private final Map<Integer,Bitmap> images=new HashMap<>(); private final int[][] slots=new int[30][3]; private final Item[] catalog=new Item[25];
- private Typeface bold,body,header; private float scale=1,ox,oy; private int health=100,armor,hunger,skin,weight,selected=-1,modal=0,amount=1,down=-1; private float scroll=0,equipScroll=0; private final OverScroller scroller; private VelocityTracker velocity; private int scrollArea; private boolean scrolling; private float lastY; private static final int MAIN_MAX=700,EQUIP_MAX=0; private float dx,dy; private boolean moved; private long press;
- private static final int PANEL=0xB3101012, CELL=0x66000000, ACCENT=0xFFCEFF49, WHITE=0xFFFFFFFF, TEXT=0xFFE7E9ED;
- private static class Item {String name,desc,icon;int grams,price;}
- public InventoryView(Context c){this(c,null);}
- public InventoryView(Context c,AttributeSet a){super(c,a);scroller=new OverScroller(c);ModelPreview.prepare(c);setFocusable(true);setClickable(true);bold=getResources().getFont(R.font.montserrat_bold);body=getResources().getFont(R.font.montserrat_medium);header=getResources().getFont(R.font.akrobat_extra_bold);try(InputStream in=c.getAssets().open("axiom_inventory.json")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);JSONArray data=new JSONObject(out.toString("UTF-8")).getJSONArray("items");for(int i=0;i<data.length();i++){JSONObject j=data.getJSONObject(i);int id=j.getInt("id");if(id<1||id>=catalog.length)continue;Item t=new Item();t.name=j.getString("name");t.desc=j.getString("description");t.icon=j.getString("icon");t.grams=j.getInt("grams");t.price=j.getInt("price");catalog[id]=t;int res=getResources().getIdentifier(t.icon,"drawable",getContext().getPackageName());if(res!=0&&!images.containsKey(res))images.put(res,BitmapFactory.decodeResource(getResources(),res));}}catch(Exception e){android.util.Log.e("AXIOMInventory","Catalog",e);}}
- public void setListener(Listener l){listener=l;}
- public boolean snapshot(JSONObject j){JSONArray a=j.optJSONArray("items");if(a==null||a.length()!=30)return false;int[][] next=new int[30][3];for(int i=0;i<30;i++){JSONArray it=a.optJSONArray(i);if(it==null||it.length()!=3)return false;int id=it.optInt(0,-1),n=it.optInt(1,-1);if(id<0||id>=catalog.length||n<0||n>20||(id!=0&&(n==0||catalog[id]==null)))return false;next[i][0]=id;next[i][1]=n;next[i][2]=it.optInt(2);}boolean changed=selected>=0&&!Arrays.equals(slots[selected],next[selected]);for(int i=0;i<30;i++)System.arraycopy(next[i],0,slots[i],0,3);if(changed){modal=0;if(slots[selected][0]==0)selected=-1;}health=j.optInt("hp",100);armor=j.optInt("armor");hunger=j.optInt("hunger");skin=j.optInt("skin");weight=j.optInt("weight");invalidate();return true;}
- private void rect(Canvas c,float x,float y,float w,float h,float r,int color){p.setShader(null);p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRoundRect(x,y,x+w,y+h,r,r,p);}
- private void border(Canvas c,float x,float y,float w,float h,float r,int color,float sw){p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setColor(color);c.drawRoundRect(x,y,x+w,y+h,r,r,p);p.setStyle(Paint.Style.FILL);}
- private void txt(Canvas c,String s,float x,float y,float size,int color,Typeface f,Paint.Align align){p.setShader(null);p.setStyle(Paint.Style.FILL);p.setTypeface(f);p.setTextSize(size);p.setTextAlign(align);p.setColor(color);c.drawText(s,x,y,p);}
- private void image(Canvas c,String name,float x,float y,float w,float h){int id=getResources().getIdentifier(name,"drawable",getContext().getPackageName());if(id!=0)image(c,id,x,y,w,h);}
- private void image(Canvas c,int id,float x,float y,float w,float h){if(!images.containsKey(id))images.put(id,BitmapFactory.decodeResource(getResources(),id));Bitmap b=images.get(id);if(b==null)return;float s=Math.min(w/b.getWidth(),h/b.getHeight()),bw=b.getWidth()*s,bh=b.getHeight()*s;p.setColor(WHITE);p.setShader(null);c.drawBitmap(b,null,new RectF(x+(w-bw)/2,y+(h-bh)/2,x+(w+bw)/2,y+(h+bh)/2),p);}
- private String sim(int num){String s=String.format(Locale.US,"%06d",num);return s.substring(0,2)+"-"+s.substring(2,4)+"-"+s.substring(4,6);}
- private int itemAccessory(int slot){int model=slots[slot][2];return model>0&&model<=20000?model:18926;}
- private int itemSkin(int slot){int model=slots[slot][2];return model<1||model>20000||model==74?23:model;}
- private String kg(int grams){return String.format(Locale.US,"%.2f",grams/1000f);}
- private void cell(Canvas c,int index,float x,float y){rect(c,x,y,100,100,8,CELL);if(index==selected)border(c,x+1,y+1,98,98,8,ACCENT,2);int id=slots[index][0];if(id==0||catalog[id]==null)return;Item t=catalog[id];if(id==8||id==9){int model=id==9?itemAccessory(index):itemSkin(index),kind=id==9?2:0;Bitmap b=ModelPreview.get(model,kind,35);if(b!=null){p.setColor(WHITE);p.setShader(null);c.drawBitmap(b,null,new RectF(x+16,y+5,x+84,y+79),p);}else{if(id==9&&model==18926)image(c,t.icon,x+21,y+12,58,66);else txt(c,"ID "+model,x+50,y+48,13,TEXT,body,Paint.Align.CENTER);if(!scrolling&&scroller.isFinished()&&ModelPreview.request(model,kind,35))postInvalidateDelayed(350);}}else image(c,t.icon,x+21,y+12,58,66);if(id==1){rect(c,x+29,y+10,68,18,3,0xFFF9C82D);txt(c,sim(slots[index][2]),x+63,y+23,12,0xFF30241B,bold,Paint.Align.CENTER);}else if(slots[index][1]>1){rect(c,x+63,y+7,31,18,4,0xB5000000);txt(c,"×"+slots[index][1],x+78,y+20,12,WHITE,bold,Paint.Align.CENTER);}String label=id==8?"Скин "+itemSkin(index):id==9?"Акс. "+itemAccessory(index):t.name;p.setTypeface(bold);p.setTextSize(11.5f);while(p.measureText(label)>94&&label.length()>1)label=label.substring(0,label.length()-1);if(label.length()<t.name.length()&&id!=8&&id!=9)label=label.substring(0,Math.max(1,label.length()-1))+"…";txt(c,label,x+50,y+94,11.5f,WHITE,bold,Paint.Align.CENTER);}
- private void stat(Canvas c,String icon,int value,float y){image(c,"lr_game_inventory_"+icon,10,y-17,20,20);txt(c,String.valueOf(value),34,y,14,WHITE,bold,Paint.Align.LEFT);}
- private void btn(Canvas c,String s,float x,float y,float w,boolean enabled){rect(c,x,y,w,22,8,enabled?0xFF073A50:0xFF263A42);border(c,x+1,y+1,w-2,20,8,enabled?ACCENT:0xFF64726A,1.5f);txt(c,s,x+w/2,y+15,12,enabled?WHITE:0xFF8A9397,header,Paint.Align.CENTER);}
- @Override protected void onDraw(Canvas c){super.onDraw(c);scale=Math.min(getWidth()/3763f,getHeight()/1843f);if(scale<=0)return;ox=(getWidth()-3763*scale)/2;oy=(getHeight()-1843*scale)/2;c.drawColor(0x99000000);c.save();c.translate(ox,oy);c.scale(scale,scale);
- txt(c,"ПЕРСОНАЖ",845,410,100,WHITE,header,Paint.Align.CENTER);txt(c,"ИНВЕНТАРЬ",1670,283,100,WHITE,header,Paint.Align.LEFT);txt(c,kg(weight)+" / 50.00 кг",2949,283,60,TEXT,header,Paint.Align.RIGHT);rect(c,1543,79,6,1684,0,0x99FFFFFF);
- Bitmap preview=ModelPreview.get(skin,0,35);if(preview!=null){p.setColor(WHITE);c.drawBitmap(preview,null,new RectF(549,469,1119,1300),p);}else{txt(c,"Загрузка модели…",845,900,55,TEXT,body,Paint.Align.CENTER);if(ModelPreview.request(skin,0,35))postInvalidateDelayed(650);}
- for(int i=0;i<6;i++)place(c,24+i,i%2==0?228:1193,476+(i/2)*318,246,255);
- ring(c,"heart_icon",health,630,0xFFFF0000);ring(c,"hud_armor",armor,845,0xFF808080);ring(c,"hud_satiety_icon",hunger,1060,0xFFFF9400);
- c.save();c.clipRect(1670,353,2949,1614);for(int i=0;i<24;i++){float y=353+(i/4)*329-scroll;if(y+273>353&&y<1614)place(c,i,1670+(i%4)*333,y,281,273);}c.restore();
- rect(c,3039,353,613,1261,27,0x99000000);boolean chosen=selected>=0&&slots[selected][0]>0;
- if(chosen){String n=catalog[slots[selected][0]].name;txt(c,n,3345,470,Math.min(65,1000f/Math.max(1,n.length())),WHITE,bold,Paint.Align.CENTER);}
- big(c,"ИСПОЛЬЗОВАТЬ",1300,chosen);big(c,"ПРОДАТЬ",1450,chosen&&selected<24);
- rect(c,2981,121,146,159,27,0x4D858585);txt(c,"i",3054,235,100,WHITE,header,Paint.Align.CENTER);
- rect(c,3225,121,146,159,27,0xFFC40000);rect(c,3270,175,56,70,8,WHITE);rect(c,3260,155,76,14,4,WHITE);
- rect(c,3468,121,146,159,27,0xFFA78000);p.setColor(WHITE);p.setStrokeWidth(16);c.drawLine(3515,175,3567,227,p);c.drawLine(3567,175,3515,227,p);
- if(modal!=0&&chosen){c.translate(101,-3);c.scale(4.6f,4.6f);drawModal(c);}c.restore();}
- private void place(Canvas c,int i,float x,float y,float w,float h){c.save();c.translate(x,y);c.scale(w/100f,h/100f);cell(c,i,0,0);c.restore();}
- private void ring(Canvas c,String icon,int v,float x,int color){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(14);p.setColor(color);c.drawArc(new RectF(x-75,1336,x+75,1486),-90,3.6f*Math.max(0,Math.min(100,v)),false,p);p.setStyle(Paint.Style.FILL);image(c,"lr_game_inventory_"+icon,x-40,1371,80,80);}
- private void big(Canvas c,String t,float y,boolean on){rect(c,3069,y,553,120,27,on?0xFFB3122B:0x4D858585);txt(c,t,3345,y+80,55,WHITE,header,Paint.Align.CENTER);}
- private void drawModal(Canvas c){Item t=catalog[slots[selected][0]];rect(c,133,-13,510,290,24,0xF5212327);String title=modal==2?"Информация":modal==3?"Продать предмет":modal==4?"Удалить предмет":slots[selected][0]==8?"Скин "+itemSkin(selected):t.name;txt(c,title,162,43,27,WHITE,bold,Paint.Align.LEFT);if(slots[selected][0]==1){txt(c,"Номер: "+sim(slots[selected][2]),162,88,18,0xFFF6D54D,body,Paint.Align.LEFT);txt(c,slots[24][0]==1?"SIM-карта установлена":"Телефон без сим-карты",162,115,17,0xFFEF7474,body,Paint.Align.LEFT);}else{txt(c,slots[selected][0]==8?"Меняет модель персонажа.":t.desc,162,88,16,TEXT,body,Paint.Align.LEFT);txt(c,"Вес: "+kg(t.grams)+" кг · Количество: "+slots[selected][1],162,115,16,TEXT,body,Paint.Align.LEFT);}if(modal==3||modal==4){rect(c,163,137,45,34,8,0xFF35383E);rect(c,289,137,45,34,8,0xFF35383E);txt(c,"−",185,162,23,WHITE,bold,Paint.Align.CENTER);txt(c,"+",311,162,23,WHITE,bold,Paint.Align.CENTER);txt(c,String.valueOf(amount),249,162,20,WHITE,bold,Paint.Align.CENTER);if(modal==3)txt(c,amount*t.price+" ₽",604,162,19,0xFF8DDE8A,bold,Paint.Align.RIGHT);}String action=modal==1?(slots[selected][0]==1?(selected>=24?"Извлечь":"Вставить"):slots[selected][0]==9?(selected>=24?"Снять":"Надеть"):"Использовать"):modal==2?"Понятно":modal==3?"Продать":"Удалить";rect(c,162,189,218,68,19,modal==4?0xFFB34343:0xFF3D9C46);rect(c,396,189,218,68,19,0xFF2E3036);txt(c,action,271,231,20,WHITE,bold,Paint.Align.CENTER);txt(c,"Назад",505,231,20,WHITE,bold,Paint.Align.CENTER);}
- private int hit(float x,float y){if(y>=121&&y<=280){if(x>=3468&&x<=3614)return -2;if(x>=3225&&x<=3371)return -13;if(x>=2981&&x<=3127)return -11;}
- if(x>=3069&&x<=3622){if(y>=1300&&y<=1420)return -10;if(y>=1450&&y<=1570)return -12;}
- for(int i=0;i<6;i++){float cx=i%2==0?228:1193,cy=476+(i/2)*318;if(x>=cx&&x<cx+246&&y>=cy&&y<cy+255)return 24+i;}
- if(x>=1670&&x<2949&&y>=353&&y<1614){int col=(int)((x-1670)/333),row=(int)((y-353+scroll)/329),n=row*4+col;if(n<24&&(x-1670)%333<281&&(y-353+scroll)%329<273)return n;}return -1;}
- public boolean dismissModal(){if(modal==0)return false;modal=0;invalidate();return true;}
- private static float clamp(float value,float max){return Math.max(0,Math.min(max,value));}
- private void moveScroll(float delta){if(scrollArea==1)scroll=clamp(scroll+delta,MAIN_MAX);else if(scrollArea==2)equipScroll=clamp(equipScroll+delta,EQUIP_MAX);}
- @Override public void computeScroll(){if(scroller.computeScrollOffset()){if(scrollArea==1)scroll=scroller.getCurrY();else if(scrollArea==2)equipScroll=scroller.getCurrY();postInvalidateOnAnimation();}}
- @Override protected void onDetachedFromWindow(){scroller.forceFinished(true);if(velocity!=null){velocity.recycle();velocity=null;}super.onDetachedFromWindow();}
- @Override public boolean onTouchEvent(MotionEvent e){if(scale<=0)return true;float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;switch(e.getActionMasked()){
- case MotionEvent.ACTION_DOWN:scroller.forceFinished(true);dx=x;dy=lastY=y;down=hit(x,y);press=SystemClock.uptimeMillis();moved=false;scrolling=false;scrollArea=modal!=0?0:(x>=1670&&x<=2949&&y>=353&&y<1614?1:0);if(velocity!=null)velocity.recycle();velocity=VelocityTracker.obtain();velocity.addMovement(e);return true;
- case MotionEvent.ACTION_MOVE:if(velocity!=null)velocity.addMovement(e);if(!moved&&Math.hypot(x-dx,y-dy)>37){moved=true;scrolling=scrollArea!=0&&Math.abs(y-dy)>=Math.abs(x-dx)&&!(down>=0&&down<24&&slots[down][0]>0&&SystemClock.uptimeMillis()-press>450);if(scrolling)lastY=dy;}if(scrolling){moveScroll(lastY-y);postInvalidateOnAnimation();}lastY=y;return true;
- case MotionEvent.ACTION_CANCEL:down=-1;scrolling=false;if(velocity!=null){velocity.recycle();velocity=null;}invalidate();return true;
- case MotionEvent.ACTION_UP:if(velocity!=null){velocity.addMovement(e);velocity.computeCurrentVelocity(1000);if(scrolling){int max=scrollArea==1?MAIN_MAX:EQUIP_MAX;int from=Math.round(scrollArea==1?scroll:equipScroll);int speed=Math.round(-velocity.getYVelocity()/scale);scroller.fling(0,from,0,Math.max(-12000,Math.min(12000,speed)),0,0,0,max);postInvalidateOnAnimation();}velocity.recycle();velocity=null;}if(scrolling){scrolling=false;invalidate();return true;}break;default:return true;}
- if(modal!=0){x=(x-101)/4.6f;y=(y+3)/4.6f;if(!moved){if((modal==3||modal==4)&&y>=137&&y<=171){if(x>=163&&x<=208)amount=Math.max(1,amount-1);if(x>=289&&x<=334)amount=Math.min(slots[selected][1],amount+1);}else if(y>=189&&y<=257){if(x>=162&&x<=380){int a=modal==1?1:modal==3?2:modal==4?3:0;modal=0;if(a!=0&&listener!=null)listener.action(a,selected,-1,amount);}else if(x>=396&&x<=614)modal=0;}}invalidate();return true;}
- int end=hit(x,y);if(moved){float delta=y-dy;boolean drag=down>=0&&down<24&&slots[down][0]>0&&end>=0&&end<24&&end!=down&&(Math.abs(x-dx)>Math.abs(delta)||android.os.SystemClock.uptimeMillis()-press>450);if(drag){selected=end;if(listener!=null)listener.action(4,down,end,0);}invalidate();return true;}
- if(end==-1&&down==-1&&x>=549&&x<=1119&&y>=469&&y<1300&&ModelPreview.get(skin,0,35)==null){ModelPreview.retry(skin,0,35);invalidate();return true;}
- if(end==-2&&down==end){if(listener!=null)listener.closeRequested();return true;}if(end>=0&&down==end){if(selected>=0&&selected<24&&end<24&&end!=selected&&slots[selected][0]>0&&slots[end][0]==0){if(listener!=null)listener.action(4,selected,end,0);}selected=slots[end][0]>0?end:-1;}else if(end<=-10&&end>=-13&&down==end&&selected>=0&&slots[selected][0]>0){int m=-end-9;if((m<=2||selected<24)&&(m!=3||catalog[slots[selected][0]].price>0)){modal=m;amount=1;}}invalidate();performClick();return true;}
- @Override public boolean performClick(){super.performClick();return true;}
+    public interface Listener {
+        void action(int action, int slot, int dest, int count);
+        void closeRequested();
+    }
+
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int TEXT = 0xFFD7DCE5;
+    private static final int ACCENT = 0xFFE93B4D;
+    private static final int PANEL = 0xF0191C23;
+    private static final int CELL = 0xFF252932;
+    private static final int CELL_EMPTY = 0xFF20242C;
+    private static final float DESIGN_W = 1280f;
+    private static final float DESIGN_H = 720f;
+
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Map<Integer, Bitmap> images = new HashMap<>();
+    private final int[][] slots = new int[30][3];
+    private final Item[] catalog = new Item[25];
+    private final Typeface bold;
+    private final Typeface body;
+    private final Typeface header;
+    private float scale = 1f;
+    private float offsetX;
+    private float offsetY;
+    private float downX;
+    private float downY;
+    private int downSlot = -1;
+    private int selected = -1;
+    private int modal;
+    private int amount = 1;
+    private int health = 100;
+    private int armor;
+    private int hunger;
+    private int skin;
+    private int weight;
+    private Listener listener;
+
+    private static final class Item {
+        String name;
+        String description;
+        String icon;
+        int grams;
+        int price;
+    }
+
+    public InventoryView(Context context) {
+        this(context, null);
+    }
+
+    public InventoryView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        setFocusable(true);
+        setClickable(true);
+        ModelPreview.prepare(context);
+        bold = getResources().getFont(R.font.montserrat_bold);
+        body = getResources().getFont(R.font.montserrat_medium);
+        header = getResources().getFont(R.font.akrobat_extra_bold);
+        loadCatalog(context);
+    }
+
+    private void loadCatalog(Context context) {
+        try (InputStream input = context.getAssets().open("axiom_inventory.json");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            JSONArray items = new JSONObject(output.toString("UTF-8")).getJSONArray("items");
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject json = items.getJSONObject(i);
+                int id = json.getInt("id");
+                if (id < 1 || id >= catalog.length) continue;
+                Item item = new Item();
+                item.name = json.getString("name");
+                item.description = json.getString("description");
+                item.icon = json.getString("icon");
+                item.grams = json.getInt("grams");
+                item.price = json.getInt("price");
+                catalog[id] = item;
+                cacheIcon(item.icon);
+            }
+        } catch (Exception error) {
+            android.util.Log.e("AXIOMInventory", "Could not load item catalog", error);
+        }
+    }
+
+    private void cacheIcon(String name) {
+        int id = getResources().getIdentifier(name, "drawable", getContext().getPackageName());
+        if (id != 0 && !images.containsKey(id)) images.put(id, BitmapFactory.decodeResource(getResources(), id));
+    }
+
+    public void setListener(Listener value) {
+        listener = value;
+    }
+
+    public boolean snapshot(JSONObject json) {
+        JSONArray items = json.optJSONArray("items");
+        if (items == null || items.length() != slots.length) return false;
+        int[][] next = new int[slots.length][3];
+        for (int i = 0; i < slots.length; i++) {
+            JSONArray entry = items.optJSONArray(i);
+            if (entry == null || entry.length() != 3) return false;
+            int id = entry.optInt(0, -1);
+            int count = entry.optInt(1, -1);
+            if (id < 0 || id >= catalog.length || count < 0 || count > 20
+                    || (id != 0 && (count == 0 || catalog[id] == null))) return false;
+            next[i][0] = id;
+            next[i][1] = count;
+            next[i][2] = entry.optInt(2);
+        }
+        boolean selectedChanged = selected >= 0 && !Arrays.equals(slots[selected], next[selected]);
+        for (int i = 0; i < slots.length; i++) System.arraycopy(next[i], 0, slots[i], 0, 3);
+        if (selectedChanged) {
+            modal = 0;
+            if (slots[selected][0] == 0) selected = -1;
+        }
+        health = json.optInt("hp", 100);
+        armor = json.optInt("armor");
+        hunger = json.optInt("hunger");
+        skin = json.optInt("skin");
+        weight = json.optInt("weight");
+        invalidate();
+        return true;
+    }
+
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        scale = Math.min(getWidth() / DESIGN_W, getHeight() / DESIGN_H);
+        if (scale <= 0f) return;
+        offsetX = (getWidth() - DESIGN_W * scale) / 2f;
+        offsetY = (getHeight() - DESIGN_H * scale) / 2f;
+        canvas.drawColor(0xD90B0D12);
+        canvas.save();
+        canvas.translate(offsetX, offsetY);
+        canvas.scale(scale, scale);
+
+        drawBackground(canvas);
+        drawHeader(canvas);
+        drawCharacter(canvas);
+        drawGrid(canvas);
+        drawDetails(canvas);
+        if (modal != 0 && selected >= 0 && slots[selected][0] != 0) drawModal(canvas);
+
+        canvas.restore();
+    }
+
+    private void drawBackground(Canvas canvas) {
+        rect(canvas, 12, 12, 1256, 696, 20, 0xFF11141A);
+        rect(canvas, 20, 20, 1240, 680, 16, PANEL);
+        rect(canvas, 20, 82, 1240, 2, 1, 0xFF343943);
+        rect(canvas, 310, 96, 2, 584, 1, 0xFF343943);
+        rect(canvas, 946, 96, 2, 584, 1, 0xFF343943);
+        rect(canvas, 27, 96, 270, 584, 14, 0xFF20242C);
+        rect(canvas, 320, 96, 616, 584, 14, 0xFF171A20);
+        rect(canvas, 956, 96, 292, 584, 14, 0xFF20242C);
+    }
+
+    private void drawHeader(Canvas canvas) {
+        txt(canvas, "ИНВЕНТАРЬ", 44, 61, 29, WHITE, header, Paint.Align.LEFT);
+        txt(canvas, "ПЕРСОНАЖ", 328, 61, 18, TEXT, bold, Paint.Align.LEFT);
+        txt(canvas, String.format(Locale.US, "%.2f / 50.00 кг", weight / 1000f),
+                1184, 59, 17, TEXT, bold, Paint.Align.RIGHT);
+        rect(canvas, 1081, 44, 103, 5, 2, 0xFF353943);
+        rect(canvas, 1081, 44, Math.min(103, Math.max(0, weight / 50000f * 103)), 5, 2, ACCENT);
+        button(canvas, "×", 1190, 30, 32, 32, 0xFF2D323C);
+    }
+
+    private void drawCharacter(Canvas canvas) {
+        stat(canvas, "ЗДОРОВЬЕ", health, 114, 0xFFE85461);
+        stat(canvas, "БРОНЯ", armor, 144, 0xFF7B91C7);
+        stat(canvas, "СЫТОСТЬ", hunger, 174, 0xFFE6A949);
+
+        Bitmap preview = ModelPreview.get(skin, 0, 35);
+        if (preview != null) {
+            paint.setColor(WHITE);
+            canvas.drawBitmap(preview, null, new RectF(81, 192, 242, 425), paint);
+        } else {
+            txt(canvas, "ПЕРСОНАЖ", 162, 306, 16, TEXT, body, Paint.Align.CENTER);
+            if (ModelPreview.request(skin, 0, 35)) postInvalidateDelayed(500);
+        }
+
+        txt(canvas, "ЭКИПИРОВКА", 43, 456, 17, TEXT, header, Paint.Align.LEFT);
+        String[] labels = {"СИМ", "ТЕЛЕФОН", "СКИН", "АКСЕССУАР", "СЛОТ 5", "СЛОТ 6"};
+        for (int i = 0; i < 6; i++) {
+            float x = 40 + (i % 2) * 128;
+            float y = 470 + (i / 2) * 63;
+            drawSlot(canvas, i + 24, x, y, 118, 56, labels[i]);
+        }
+    }
+
+    private void stat(Canvas canvas, String label, int value, float y, int color) {
+        rect(canvas, 40, y - 15, 7, 20, 3, color);
+        txt(canvas, label, 58, y, 12, TEXT, bold, Paint.Align.LEFT);
+        txt(canvas, Integer.toString(value), 275, y, 14, WHITE, bold, Paint.Align.RIGHT);
+    }
+
+    private void drawGrid(Canvas canvas) {
+        txt(canvas, "ПРЕДМЕТЫ", 340, 125, 17, TEXT, header, Paint.Align.LEFT);
+        txt(canvas, "Перетащите предмет в слот экипировки", 918, 125, 12, 0xFF8F97A4, body, Paint.Align.RIGHT);
+        for (int i = 0; i < 24; i++) {
+            int col = i % 6;
+            int row = i / 6;
+            drawSlot(canvas, i, 337 + col * 98, 143 + row * 130, 90, 120, null);
+        }
+    }
+
+    private void drawSlot(Canvas canvas, int index, float x, float y, float width, float height, String emptyLabel) {
+        int itemId = slots[index][0];
+        rect(canvas, x, y, width, height, 9, itemId == 0 ? CELL_EMPTY : CELL);
+        if (index == selected) {
+            border(canvas, x, y, width, height, 9, ACCENT, 2.5f);
+        } else {
+            border(canvas, x, y, width, height, 9, 0xFF353B46, 1f);
+        }
+        if (itemId == 0 || catalog[itemId] == null) {
+            if (emptyLabel != null) {
+                txt(canvas, emptyLabel, x + width / 2f, y + height - 9, 9, 0xFF7F8793, bold, Paint.Align.CENTER);
+            } else {
+                txt(canvas, "—", x + width / 2f, y + height / 2f + 5, 19, 0xFF59616D, body, Paint.Align.CENTER);
+            }
+            return;
+        }
+
+        Item item = catalog[itemId];
+        drawItemImage(canvas, index, itemId, x, y, width);
+        if (slots[index][1] > 1) {
+            rect(canvas, x + width - 34, y + 5, 28, 19, 6, 0xD9000000);
+            txt(canvas, "×" + slots[index][1], x + width - 20, y + 19, 11, WHITE, bold, Paint.Align.CENTER);
+        }
+        String label = itemId == 8 ? "Скин " + itemSkin(index)
+                : itemId == 9 ? "Акс. " + itemAccessory(index) : item.name;
+        fitText(canvas, label, x + width / 2f, y + height - 9, 10, WHITE, bold, width - 12);
+    }
+
+    private void drawItemImage(Canvas canvas, int index, int itemId, float x, float y, float width) {
+        if (itemId == 8 || itemId == 9) {
+            int model = itemId == 9 ? itemAccessory(index) : itemSkin(index);
+            Bitmap preview = ModelPreview.get(model, itemId == 9 ? 2 : 0, 35);
+            if (preview != null) {
+                paint.setColor(WHITE);
+                canvas.drawBitmap(preview, null,
+                        new RectF(x + width * .22f, y + 9, x + width * .78f, y + 79), paint);
+            } else {
+                drawImage(canvas, itemId == 9 && model == 18926
+                        ? drawableId(catalog[itemId].icon) : 0, x + 20, y + 9, width - 40, 69);
+                if (ModelPreview.request(model, itemId == 9 ? 2 : 0, 35)) postInvalidateDelayed(500);
+            }
+        } else {
+            drawImage(canvas, drawableId(catalog[itemId].icon), x + 14, y + 9, width - 28, 69);
+        }
+    }
+
+    private void drawDetails(Canvas canvas) {
+        txt(canvas, "ПРЕДМЕТ", 980, 125, 17, TEXT, header, Paint.Align.LEFT);
+        if (selected < 0 || slots[selected][0] == 0) {
+            rect(canvas, 980, 151, 244, 214, 12, CELL_EMPTY);
+            txt(canvas, "Выберите предмет", 1102, 254, 16, 0xFF89919E, body, Paint.Align.CENTER);
+            txt(canvas, "для просмотра", 1102, 278, 16, 0xFF89919E, body, Paint.Align.CENTER);
+            detailButton(canvas, "ИСПОЛЬЗОВАТЬ", -10, 980, 395, false);
+            detailButton(canvas, "ИНФОРМАЦИЯ", -11, 980, 447, false);
+            detailButton(canvas, "ПРОДАТЬ", -12, 980, 499, false);
+            detailButton(canvas, "УДАЛИТЬ", -13, 980, 551, false);
+            return;
+        }
+
+        int id = slots[selected][0];
+        Item item = catalog[id];
+        rect(canvas, 980, 151, 244, 192, 12, 0xFF181B21);
+        drawItemImage(canvas, selected, id, 1002, 164, 200);
+        fitText(canvas, item.name, 1102, 371, 18, WHITE, bold, 230);
+        txt(canvas, "Количество: " + slots[selected][1], 982, 408, 13, TEXT, body, Paint.Align.LEFT);
+        txt(canvas, "Вес: " + String.format(Locale.US, "%.2f кг", item.grams / 1000f),
+                982, 432, 13, TEXT, body, Paint.Align.LEFT);
+        if (item.price > 0) txt(canvas, "Цена продажи: " + item.price + " ₽", 982, 456, 13, TEXT, body, Paint.Align.LEFT);
+        drawDescription(canvas, item.description, 982, 486, 235, 13, 3);
+        boolean usable = selected < 24;
+        boolean sellable = item.price > 0 && selected < 24;
+        detailButton(canvas, "ИСПОЛЬЗОВАТЬ", -10, 980, 535, usable);
+        detailButton(canvas, "ИНФОРМАЦИЯ", -11, 980, 583, true);
+        detailButton(canvas, "ПРОДАТЬ", -12, 980, 631, sellable);
+        detailButton(canvas, "УДАЛИТЬ", -13, 1107, 631, selected < 24);
+    }
+
+    private void drawDescription(Canvas canvas, String text, float x, float y, float maxWidth, float size, int maxLines) {
+        if (text == null || text.isEmpty()) return;
+        paint.setTypeface(body);
+        paint.setTextSize(size);
+        String[] words = text.split("\\s+");
+        StringBuilder line = new StringBuilder();
+        int row = 0;
+        for (String word : words) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            if (paint.measureText(candidate) > maxWidth && line.length() > 0) {
+                txt(canvas, line.toString(), x, y + row * 17, size, TEXT, body, Paint.Align.LEFT);
+                row++;
+                line.setLength(0);
+                if (row >= maxLines) return;
+                line.append(word);
+            } else {
+                line.setLength(0);
+                line.append(candidate);
+            }
+        }
+        if (row < maxLines && line.length() > 0)
+            txt(canvas, line.toString(), x, y + row * 17, size, TEXT, body, Paint.Align.LEFT);
+    }
+
+    private void detailButton(Canvas canvas, String title, int code, float x, float y, boolean enabled) {
+        int color = !enabled ? 0xFF333943 : code == -10 ? 0xFFB32234 : 0xFF303640;
+        float width = code == -12 || code == -13 ? 117 : 244;
+        rect(canvas, x, y, width, 40, 8, color);
+        if (enabled) border(canvas, x, y, width, 40, 8,
+                code == -10 ? 0xFFEA5361 : 0xFF444B58, 1);
+        fitText(canvas, title, x + width / 2f, y + 26, 12,
+                enabled ? WHITE : 0xFF777F8B, bold, width - 12);
+    }
+
+    private void drawModal(Canvas canvas) {
+        rect(canvas, 0, 0, DESIGN_W, DESIGN_H, 0, 0xA8000000);
+        rect(canvas, 376, 194, 528, 332, 18, 0xFF222630);
+        border(canvas, 376, 194, 528, 332, 18, 0xFF414854, 1);
+        Item item = catalog[slots[selected][0]];
+        String title = modal == 2 ? "Информация" : modal == 3 ? "Продать предмет"
+                : modal == 4 ? "Удалить предмет" : item.name;
+        txt(canvas, title, 410, 236, 21, WHITE, bold, Paint.Align.LEFT);
+        drawDescription(canvas, modal == 2 ? item.description :
+                "Количество: " + slots[selected][1] + "    Вес: " +
+                        String.format(Locale.US, "%.2f кг", item.grams / 1000f),
+                410, 274, 450, 15, 4);
+        if (modal == 3 || modal == 4) {
+            button(canvas, "−", 425, 384, 48, 40, 0xFF343A45);
+            button(canvas, Integer.toString(amount), 485, 384, 82, 40, 0xFF181B21);
+            button(canvas, "+", 579, 384, 48, 40, 0xFF343A45);
+            if (modal == 3) txt(canvas, (amount * item.price) + " ₽", 850, 410, 16, 0xFF91DC91, bold, Paint.Align.RIGHT);
+        }
+        String action = modal == 1
+                ? (slots[selected][0] == 1 ? (selected >= 24 ? "Извлечь" : "Вставить")
+                : slots[selected][0] == 9 ? (selected >= 24 ? "Снять" : "Надеть") : "Использовать")
+                : modal == 2 ? "Понятно" : modal == 3 ? "Продать" : "Удалить";
+        button(canvas, action, 410, 458, 220, 48, modal == 4 ? 0xFFB34343 : 0xFFB32234);
+        button(canvas, "Назад", 646, 458, 220, 48, 0xFF343A45);
+    }
+
+    private void button(Canvas canvas, String title, float x, float y, float width, float height, int color) {
+        rect(canvas, x, y, width, height, 8, color);
+        fitText(canvas, title, x + width / 2f, y + height / 2f + 5, 13, WHITE, bold, width - 12);
+    }
+
+    private void rect(Canvas canvas, float x, float y, float width, float height, float radius, int color) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(color);
+        paint.setShader(null);
+        canvas.drawRoundRect(x, y, x + width, y + height, radius, radius, paint);
+    }
+
+    private void border(Canvas canvas, float x, float y, float width, float height, float radius, int color, float stroke) {
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(stroke);
+        paint.setColor(color);
+        paint.setShader(null);
+        canvas.drawRoundRect(x, y, x + width, y + height, radius, radius, paint);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    private void txt(Canvas canvas, String value, float x, float y, float size, int color,
+                     Typeface typeface, Paint.Align align) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(color);
+        paint.setTextSize(size);
+        paint.setTypeface(typeface);
+        paint.setTextAlign(align);
+        paint.setShader(null);
+        canvas.drawText(value, x, y, paint);
+    }
+
+    private void fitText(Canvas canvas, String value, float x, float y, float size, int color,
+                         Typeface typeface, float maxWidth) {
+        paint.setTypeface(typeface);
+        paint.setTextSize(size);
+        String shown = value == null ? "" : value;
+        while (shown.length() > 1 && paint.measureText(shown) > maxWidth)
+            shown = shown.substring(0, shown.length() - 1);
+        if (!shown.equals(value) && shown.length() > 1) shown = shown.substring(0, shown.length() - 1) + "…";
+        txt(canvas, shown, x, y, size, color, typeface, Paint.Align.CENTER);
+    }
+
+    private int drawableId(String name) {
+        return getResources().getIdentifier(name, "drawable", getContext().getPackageName());
+    }
+
+    private void drawImage(Canvas canvas, int id, float x, float y, float width, float height) {
+        if (id == 0) return;
+        if (!images.containsKey(id)) images.put(id, BitmapFactory.decodeResource(getResources(), id));
+        Bitmap bitmap = images.get(id);
+        if (bitmap == null || bitmap.isRecycled()) return;
+        float factor = Math.min(width / bitmap.getWidth(), height / bitmap.getHeight());
+        float drawWidth = bitmap.getWidth() * factor;
+        float drawHeight = bitmap.getHeight() * factor;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(WHITE);
+        canvas.drawBitmap(bitmap, null, new RectF(x + (width - drawWidth) / 2,
+                y + (height - drawHeight) / 2, x + (width + drawWidth) / 2,
+                y + (height + drawHeight) / 2), paint);
+    }
+
+    private int itemAccessory(int slot) {
+        int model = slots[slot][2];
+        return model > 0 && model <= 20000 ? model : 18926;
+    }
+
+    private int itemSkin(int slot) {
+        int model = slots[slot][2];
+        return model < 1 || model > 20000 || model == 74 ? 23 : model;
+    }
+
+    private int hitSlot(float x, float y) {
+        if (x >= 337 && x <= 337 + 6 * 98 && y >= 143 && y < 143 + 4 * 130) {
+            int col = (int) ((x - 337) / 98);
+            int row = (int) ((y - 143) / 130);
+            float localX = (x - 337) % 98;
+            float localY = (y - 143) % 130;
+            if (col < 6 && row < 4 && localX <= 90 && localY <= 120) return row * 6 + col;
+        }
+        if (x >= 40 && x <= 40 + 2 * 128 && y >= 470 && y < 470 + 3 * 63) {
+            int col = (int) ((x - 40) / 128);
+            int row = (int) ((y - 470) / 63);
+            float localX = (x - 40) % 128;
+            float localY = (y - 470) % 63;
+            if (col < 2 && row < 3 && localX <= 118 && localY <= 56) return 24 + row * 2 + col;
+        }
+        return -1;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        if (scale <= 0f) return true;
+        float x = (event.getX() - offsetX) / scale;
+        float y = (event.getY() - offsetY) / scale;
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            downX = x;
+            downY = y;
+            downSlot = hitSlot(x, y);
+            return true;
+        }
+        if (event.getActionMasked() != MotionEvent.ACTION_UP) return true;
+        boolean dragged = Math.hypot(x - downX, y - downY) > 28;
+
+        if (modal != 0) {
+            handleModalTouch(x, y);
+            invalidate();
+            return true;
+        }
+
+        if (x >= 1184 && y <= 78) {
+            if (listener != null) listener.closeRequested();
+            return true;
+        }
+
+        int endSlot = hitSlot(x, y);
+        if (dragged && downSlot >= 0 && downSlot < 24 && endSlot >= 0 && endSlot != downSlot) {
+            selected = endSlot;
+            if (listener != null) listener.action(4, downSlot, endSlot, 0);
+        } else if (endSlot >= 0 && endSlot == downSlot) {
+            selected = slots[endSlot][0] == 0 ? -1 : endSlot;
+        } else if (selected >= 0 && slots[selected][0] != 0) {
+            if (inside(x, y, 980, 535, 244, 40) && selected < 24) modal = 1;
+            else if (inside(x, y, 980, 583, 244, 40)) modal = 2;
+            else if (inside(x, y, 980, 631, 117, 40) && catalog[slots[selected][0]].price > 0 && selected < 24) modal = 3;
+            else if (inside(x, y, 1107, 631, 117, 40) && selected < 24) modal = 4;
+            amount = 1;
+        }
+        invalidate();
+        performClick();
+        return true;
+    }
+
+    private void handleModalTouch(float x, float y) {
+        if ((modal == 3 || modal == 4) && inside(x, y, 425, 384, 48, 40)) {
+            amount = Math.max(1, amount - 1);
+        } else if ((modal == 3 || modal == 4) && inside(x, y, 579, 384, 48, 40)) {
+            amount = Math.min(slots[selected][1], amount + 1);
+        } else if (inside(x, y, 410, 458, 220, 48)) {
+            int action = modal == 1 ? 1 : modal == 3 ? 2 : modal == 4 ? 3 : 0;
+            int slot = selected;
+            modal = 0;
+            if (action != 0 && listener != null) listener.action(action, slot, -1, amount);
+        } else if (inside(x, y, 646, 458, 220, 48) || !inside(x, y, 376, 194, 528, 332)) {
+            modal = 0;
+        }
+    }
+
+    private boolean inside(float x, float y, float left, float top, float width, float height) {
+        return x >= left && x <= left + width && y >= top && y <= top + height;
+    }
+
+    public boolean dismissModal() {
+        if (modal == 0) return false;
+        modal = 0;
+        invalidate();
+        return true;
+    }
+
+    @Override public boolean performClick() {
+        super.performClick();
+        return true;
+    }
 }
