@@ -10,8 +10,13 @@ import android.widget.*;
 
 /** Подтверждение политики при первом запуске. */
 final class ConsentDialog {
-    static void showIfNeeded(Activity a) {
-        if (a.getSharedPreferences("consent", 0).getBoolean("ok", false)) return;
+    private static final String PREFERENCES = "consent_policy_v1";
+
+    static void showIfNeeded(Activity a, Runnable onAccepted) {
+        if (a.getSharedPreferences(PREFERENCES, 0).getBoolean("ok", false)) {
+            onAccepted.run();
+            return;
+        }
         float dp = a.getResources().getDisplayMetrics().density;
         Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         d.setCancelable(false);
@@ -44,8 +49,9 @@ final class ConsentDialog {
         ok.setEnabled(false);
         ok.setAlpha(.4f);
         ok.setOnClickListener(v -> {
-            a.getSharedPreferences("consent", 0).edit().putBoolean("ok", true).apply();
+            a.getSharedPreferences(PREFERENCES, 0).edit().putBoolean("ok", true).apply();
             d.dismiss();
+            onAccepted.run();
         });
         box.addView(ok, new LinearLayout.LayoutParams((int) (240 * dp), (int) (44 * dp)));
         Button no = new Button(a);

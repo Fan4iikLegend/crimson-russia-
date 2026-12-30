@@ -61,7 +61,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        getSharedPreferences("consent", 0).edit().putBoolean("ok", true).apply()
 
         val gson = GsonBuilder()
             .setLenient()
@@ -125,6 +124,13 @@ class MainActivity : AppCompatActivity() {
             hideSystemUI()
         }
 
+        ConsentDialog.showIfNeeded(this) {
+            continueStartup()
+        }
+    }
+
+    private fun continueStartup() {
+        if (isFinishing || isDestroyed) return
         if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_DENIED || checkSelfPermission(
                 Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) == PackageManager.PERMISSION_DENIED || checkSelfPermission(

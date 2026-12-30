@@ -30,7 +30,6 @@ public final class LrLauncherPanel extends FrameLayout {
         home=new CrimsonHome(a);
         slots=a.getLayoutInflater().inflate(R.layout.lr40_launcher_slots,this,false);
         account=a.getLayoutInflater().inflate(R.layout.lr41_launcher_account,this,false);
-        ((LrScaledLayout)home).setEdgeAnchored(true);
         ((LrScaledLayout)account).setEdgeAnchored(true);
         media=new LrMediaBackground(a,R.drawable.lr40_lr_main_poster,R.raw.launcher_main_screen_video,R.raw.crimson_music_launcher);
         ((FrameLayout)home).addView(media,0,new LayoutParams(-1,-1));
