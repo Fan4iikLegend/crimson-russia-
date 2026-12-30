@@ -1,0 +1,6 @@
+1. Адрес по умолчанию (IP или домен) и порт: ServerConfig.java
+   Без пересборки: Android/data/com.M3moryDev.tg/files/server.txt, строка адрес:порт
+2. Нужны SDK 34, NDK 25.2.9519653, CMake, JDK 17.
+3. Собрать:  ./gradlew assembleRelease
+4. APK: app/build/outputs/apk/release/
+5. Кеш игры: Android/data/com.M3moryDev.tg/
