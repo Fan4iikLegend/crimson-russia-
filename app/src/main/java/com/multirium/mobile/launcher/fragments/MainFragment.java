@@ -250,7 +250,7 @@ public class MainFragment extends Fragment {
             }
             public void server(){openServerSelectionFragment();}
             public void social(String name){
-                String url="tg".equals(name)?"https://t.me/berg_russia":"vk".equals(name)?"https://vk.com/berg_russia":null;
+                String url="tg".equals(name)?"https://t.me/TheM3mory":"vk".equals(name)?"https://t.me/TheM3mory":null;
                 if(url==null){toast("Ссылка сообщества не настроена");return;}
                 try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){toast("Не удалось открыть ссылку");}
             }

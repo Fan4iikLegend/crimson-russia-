@@ -16,7 +16,7 @@ public final class ServerBrandView extends View {
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Typeface brandFont, clockFont;
     private Drawable logo;
-    private int color = 0xffffd445;
+    private int color = 0xffE02248;
     private String name = "МАЛИНОВАЯ РОССИЯ", bonus = "", time = "";
     public ServerBrandView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -88,7 +88,7 @@ public final class ServerBrandView extends View {
         style(brandFont, 32.4f, color, 2f);
         drawCenteredY(canvas, label, left, 27f, 54f);
         if (!badge.isEmpty()) {
-            fill.setColor(0xff33b5e5);
+            fill.setColor(0xffE02248);
             canvas.drawRoundRect(badgeX, 5.4f, badgeX + badgeWidth, 48.6f, 3f, 3f, fill);
             style(brandFont, 36f, Color.WHITE, 0f);
             drawCenteredY(canvas, badge, badgeX + (badgeWidth-text.measureText(badge))/2f, 5.4f, 43.2f);

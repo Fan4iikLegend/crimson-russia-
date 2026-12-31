@@ -84,7 +84,7 @@ fun drawPlayerArrow(c:Canvas,paint:Paint,x:Float,y:Float,dx:Float,dy:Float,r:Flo
     c.save();c.translate(x,y);c.rotate(angle)
     val p=Path().apply{moveTo(0f,-r*1.20f);quadTo(r*.12f,-r*1.29f,r*.23f,-r*.99f);lineTo(r*.86f,r*.77f);quadTo(r*.96f,r*1.04f,r*.67f,r*.92f);lineTo(0f,r*.49f);lineTo(-r*.67f,r*.92f);quadTo(-r*.96f,r*1.04f,-r*.86f,r*.77f);lineTo(-r*.23f,-r*.99f);quadTo(-r*.12f,-r*1.29f,0f,-r*1.20f);close()}
     paint.pathEffect=null;paint.shader=null;paint.style=Paint.Style.STROKE;paint.strokeJoin=Paint.Join.ROUND;paint.strokeWidth=max(1.2f,r*.13f);paint.color=0xff4a3921.toInt();c.drawPath(p,paint)
-    paint.style=Paint.Style.FILL;paint.shader=LinearGradient(-r,0f,r,0f,0xffffd66b.toInt(),0xffffe8a7.toInt(),Shader.TileMode.CLAMP);c.drawPath(p,paint);paint.shader=null
+    paint.style=Paint.Style.FILL;paint.shader=LinearGradient(-r,0f,r,0f,0xffE02248.toInt(),0xffffe8a7.toInt(),Shader.TileMode.CLAMP);c.drawPath(p,paint);paint.shader=null
     c.restore()
 }
 

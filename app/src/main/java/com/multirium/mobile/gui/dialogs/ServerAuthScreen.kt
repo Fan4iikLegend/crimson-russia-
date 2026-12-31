@@ -28,7 +28,7 @@ class ServerAuthScreen(private val id: Int, private val payload: String, private
     private val page = (getBinding() as ServerAuthLayoutBinding).root
     private val ink = 0xfff5f4f4.toInt()
     private val muted = 0xffb3b0be.toInt()
-    private val amber = 0xffffb132.toInt()
+    private val amber = 0xffE02248.toInt()
     private val panel = 0xff202026.toInt()
     private val line = 0xff393940.toInt()
     private val bold = activity.resources.getFont(R.font.manrope_bold)
@@ -80,7 +80,7 @@ class ServerAuthScreen(private val id: Int, private val payload: String, private
     ).apply { cornerRadius=px(radius).toFloat();setStroke(px(if(selected)2 else 1),if(selected)amber else line) }
     private fun ripple(bg:GradientDrawable)=RippleDrawable(ColorStateList.valueOf(0x24ffffff),bg,null)
     private fun action(text:String, primary:Boolean=true, click:()->Unit):TextView = label(text,29,if(primary)0xff19130b.toInt() else ink,bold).apply{
-        gravity=Gravity.CENTER; background=ripple(if(primary)GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(0xffff9421.toInt(),0xffffc34f.toInt(),0xffffa428.toInt())).apply{cornerRadius=px(16).toFloat();setStroke(px(1),0xffffd477.toInt())}else surface(radius=14))
+        gravity=Gravity.CENTER; background=ripple(if(primary)GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(0xffff9421.toInt(),0xffE02248.toInt(),0xffffa428.toInt())).apply{cornerRadius=px(16).toFloat();setStroke(px(1),0xffE02248.toInt())}else surface(radius=14))
         if(primary){elevation=px(7).toFloat();outlineAmbientShadowColor=amber;outlineSpotShadowColor=amber}
         isClickable=true;isFocusable=true;setOnClickListener{if(!submitted && page.isShown)click()}
     }

@@ -20,7 +20,7 @@ internal class AuthBackdrop(context:Context, private val face:Typeface):View(con
         corner(true);corner(false)
         p.typeface=face;p.textSize=235*s;p.color=0x09ffffff;canvas.drawText("МАЛИНОВАЯ РОССИЯ",-26*s,h-40*s,p)
         val x=66*s;val y=83*s;p.color=0xfff5f4f4.toInt();p.textSize=53*s;p.typeface=Typeface.create(face,Typeface.BOLD_ITALIC);canvas.drawText("МАЛИНОВАЯ РОССИЯ",x,y,p)
-        val logoW=p.measureText("МАЛИНОВАЯ РОССИЯ");p.style=Paint.Style.STROKE;p.strokeWidth=4*s;p.strokeCap=Paint.Cap.ROUND;p.color=0xffffb137.toInt();canvas.drawArc(RectF(x+logoW*.59f,25*s,x+logoW,63*s),200f,143f,false,p);p.style=Paint.Style.FILL
+        val logoW=p.measureText("МАЛИНОВАЯ РОССИЯ");p.style=Paint.Style.STROKE;p.strokeWidth=4*s;p.strokeCap=Paint.Cap.ROUND;p.color=0xffE02248.toInt();canvas.drawArc(RectF(x+logoW*.59f,25*s,x+logoW,63*s),200f,143f,false,p);p.style=Paint.Style.FILL
         p.color=0xff77747e.toInt();canvas.drawRect(x+logoW+24*s,48*s,x+logoW+25*s,83*s,p)
         p.textSize=17*s;p.typeface=face;p.color=0xffa7a4ae.toInt();canvas.drawText("МУЛЬТИПЛЕЕРНЫЙ",x+logoW+40*s,61*s,p);canvas.drawText("ПРОЕКТ",x+logoW+40*s,82*s,p)
     }
@@ -29,11 +29,11 @@ internal class AuthPodium(context:Context):View(context){
     private val p=Paint(Paint.ANTI_ALIAS_FLAG)
     override fun onDraw(c:Canvas){val w=width.toFloat();val h=height.toFloat();if(w<=0||h<=0)return
         val x=w/2;val y=h*.86f;val rx=w*.46f;val ry=h*.047f
-        p.shader=RadialGradient(x,y,rx,intArrayOf(0x75ff9a27,0x24ffad35,0x00ff9a27),null,Shader.TileMode.CLAMP);c.drawRect(0f,y-rx,w,h,p);p.shader=null
+        p.shader=RadialGradient(x,y,rx,intArrayOf(0x75ff9a27,0x24E02248,0x00ff9a27),null,Shader.TileMode.CLAMP);c.drawRect(0f,y-rx,w,h,p);p.shader=null
         val oval=RectF(x-rx,y-ry,x+rx,y+ry);p.color=0x80342920.toInt();c.drawOval(oval,p)
         p.style=Paint.Style.STROKE
         for(i in 10 downTo 1){p.strokeWidth=(i*rx*.012f).coerceAtLeast(1f);p.color=Color.argb(8+(10-i)*2,255,158,36);c.drawOval(oval,p)}
-        p.strokeWidth=(rx*.018f).coerceAtLeast(1f);p.color=0xffffbd53.toInt();c.drawOval(oval,p);p.style=Paint.Style.FILL
+        p.strokeWidth=(rx*.018f).coerceAtLeast(1f);p.color=0xffE02248.toInt();c.drawOval(oval,p);p.style=Paint.Style.FILL
         p.shader=LinearGradient(0f,y,0f,h,intArrayOf(0x29ffa13a,0x00ffa13a),null,Shader.TileMode.CLAMP);c.drawOval(RectF(x-rx,y,x+rx,h*.99f),p);p.shader=null
     }
 }

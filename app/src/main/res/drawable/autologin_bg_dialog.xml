@@ -14,5 +14,5 @@
     <corners
         android:radius="@dimen/_4sdp" />
     <stroke android:width="0.8dp"
-        android:color="#FAFF0F"/>
+        android:color="#E00D37"/>
 </shape>

@@ -12,7 +12,7 @@ import java.util.HashMap;
 
 /** Server GUI protocol, independent of the local loading-screen GUIManager. UI thread only. */
 public final class ServerGuiManager {
-    public static final int NOTIFICATION = 13, SPAWN_SELECTION = 50, WORLD_STATUS = 51, OIL_GAME = 52, OIL_EARNINGS = 53, VEHICLE_RADIAL = 54, INVENTORY = 55, DONATE = 56, CURRENT_TASK = 57, PHONE = 58, DEALER = 59, TUNING = 60, TUNE_PHYSICS = 61, STYLING = 62, STYLE_VISUAL = 63, WHEELS = 64, WHEEL_VISUAL = 65, CLOTHES_SHOP = 66, CONVENIENCE_SHOP = 67, AUTOHUB = 68, FUEL = 69, NPC_DIALOG = 70, FURNITURE = 71, PLAYER_INTERACTION = 72, INJURY = 74, PLAYER_STATE = 200, MAX_JSON = 2048;
+    public static final int NOTIFICATION = 13, SPAWN_SELECTION = 50, WORLD_STATUS = 51, OIL_GAME = 52, OIL_EARNINGS = 53, VEHICLE_RADIAL = 54, INVENTORY = 55, DONATE = 56, CURRENT_TASK = 57, PHONE = 58, DEALER = 59, TUNING = 60, TUNE_PHYSICS = 61, STYLING = 62, STYLE_VISUAL = 63, WHEELS = 64, WHEEL_VISUAL = 65, CLOTHES_SHOP = 66, CONVENIENCE_SHOP = 67, AUTOHUB = 68, FUEL = 69, NPC_DIALOG = 70, FURNITURE = 71, PLAYER_INTERACTION = 72, INJURY = 74, BATTLEPASS = 76, PLAYER_STATE = 200, MAX_JSON = 2048;
     private static final Charset CP1251 = Charset.forName("windows-1251");
     private final Samp activity;
     private final HashMap<Integer, Screen> screens = new HashMap<>();
@@ -27,6 +27,7 @@ public final class ServerGuiManager {
         register(NOTIFICATION, new NotificationGui(activity, root, this));
         register(SPAWN_SELECTION, new SpawnSelectionGui(activity, root, this));
         register(NPC_DIALOG, new NpcDialogGui(activity, root, this));
+        register(BATTLEPASS, new BattlePassGui(activity, root, this));
         register(FURNITURE, new FurnitureGui(activity, root, this));
         register(PLAYER_INTERACTION,new PlayerInteractionGui(activity,root,this));
         register(INJURY,new InjuryGui(activity,root,this));
@@ -67,10 +68,11 @@ public final class ServerGuiManager {
     private boolean modalHud;
     void setModalHud(boolean hidden){if(modalHud==hidden)return;modalHud=hidden;((PlayerInteractionGui)screens.get(PLAYER_INTERACTION)).block(hidden);((NitroGui)screens.get(TUNE_PHYSICS)).setModal(hidden);if(activity.mHudManager!=null)activity.mHudManager.setModalHudHidden(hidden);if(activity.mChat!=null&&activity.mChat.viewGroup!=null)activity.mChat.viewGroup.setAlpha(hidden?0f:1f);}
     public void notifyLocal(String text,int type){if(text==null||text.isEmpty())return;try{JSONObject j=new JSONObject();j.put("t",type);j.put("d",4);j.put("i",text);screens.get(NOTIFICATION).show(j);}catch(Exception ignored){}}
+    public void reportMusic(){try{send(BATTLEPASS,new JSONObject().put("action",4));}catch(Exception ignored){}}
     public boolean backNpc(){return ((InjuryGui)screens.get(INJURY)).back() || ((PlayerInteractionGui)screens.get(PLAYER_INTERACTION)).back() || ((FurnitureGui)screens.get(FURNITURE)).back() || ((NpcDialogGui)screens.get(NPC_DIALOG)).back();}
     public boolean backStyling(){return ((WheelGui)screens.get(WHEELS)).back() || ((StylingGui)screens.get(STYLING)).back();}
     public boolean backTuning(){return ((TuningGui)screens.get(TUNING)).back();}
-    public boolean backDealer(){return ((TransportGui)screens.get(AUTOHUB)).back() || ((TransportGui)screens.get(FUEL)).back() || ((ConvenienceShopGui)screens.get(CONVENIENCE_SHOP)).back() || ((ClothesShopGui)screens.get(CLOTHES_SHOP)).back() || ((DealerGui)screens.get(DEALER)).back();}
+    public boolean backDealer(){return ((BattlePassGui)screens.get(BATTLEPASS)).back() || ((TransportGui)screens.get(AUTOHUB)).back() || ((TransportGui)screens.get(FUEL)).back() || ((ConvenienceShopGui)screens.get(CONVENIENCE_SHOP)).back() || ((ClothesShopGui)screens.get(CLOTHES_SHOP)).back() || ((DealerGui)screens.get(DEALER)).back();}
     public void requestPhone(){((PhoneGui)screens.get(PHONE)).request();}
     public boolean handlePhoneKey(android.view.KeyEvent event){return ((PhoneGui)screens.get(PHONE)).handleKey(event);}
     public boolean backPhone(){return ((PhoneGui)screens.get(PHONE)).back();}
@@ -93,6 +95,7 @@ public final class ServerGuiManager {
             try { text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString(); }
             catch (CharacterCodingException ignored) { text = new String(data, CP1251); }
             JSONObject json = new JSONObject(text);
+            if(id==90){com.multirium.mobile.gui.keyboard.StaticServerCommands.receive(json);return;}
             if(id==75){com.multirium.mobile.gui.main_menu.MenuMap.receiveLegend(json);return;}
             if(id==INJURY){Screen injury=screens.get(id);if(json.optInt("o")==1){activity.closeQuickMenu();if(activity.mChat!=null)activity.mChat.resetBinder();injury.show(json);}else if(json.optInt("c")==1)injury.close(json);else injury.update(json);return;}
             if(id==73){((PlayerInteractionGui)screens.get(PLAYER_INTERACTION)).project(json);return;}
@@ -101,8 +104,8 @@ public final class ServerGuiManager {
             if(id==WORLD_STATUS) { ((InjuryGui)screens.get(INJURY)).advertise(); ((NpcDialogGui)screens.get(NPC_DIALOG)).advertise(); ((FurnitureGui)screens.get(FURNITURE)).advertise(); ((PlayerInteractionGui)screens.get(PLAYER_INTERACTION)).advertise(); }
             Screen screen = screens.get(id);
             if (screen == null) { Log.d("MultiriumGUI", "Unregistered GUI " + id); return; }
-            if (json.optInt("o") == 1) {if(id!=FURNITURE&&id!=WORLD_STATUS&&id!=NOTIFICATION&&id!=CURRENT_TASK&&id!=OIL_EARNINGS&&id!=TUNE_PHYSICS)((FurnitureGui)screens.get(FURNITURE)).back();if(id==FURNITURE)((NpcDialogGui)screens.get(NPC_DIALOG)).back();if(id!=NOTIFICATION&&id!=WORLD_STATUS&&id!=CURRENT_TASK&&id!=TUNE_PHYSICS)activity.closeQuickMenu();if(id==SPAWN_SELECTION){screens.get(AUTOHUB).reset();screens.get(FUEL).reset();((ConvenienceShopGui)screens.get(CONVENIENCE_SHOP)).reset();((ClothesShopGui)screens.get(CLOTHES_SHOP)).reset();((DealerGui)screens.get(DEALER)).reset();((TuningGui)screens.get(TUNING)).reset();((StylingGui)screens.get(STYLING)).reset();((WheelGui)screens.get(WHEELS)).reset();((NitroGui)screens.get(TUNE_PHYSICS)).reset();}if(id==AUTOHUB||id==FUEL){screens.get(id==AUTOHUB?FUEL:AUTOHUB).reset();}
-                if(id==AUTOHUB||id==FUEL||id==TUNING||id==STYLING||id==WHEELS||id==CLOTHES_SHOP||id==CONVENIENCE_SHOP){((PhoneGui)screens.get(PHONE)).hide();((DonateGui)screens.get(DONATE)).closeRequested();((InventoryGui)screens.get(INVENTORY)).closeRequested();closeVehicleRadial();}if(id==PHONE){((DonateGui)screens.get(DONATE)).closeRequested();((InventoryGui)screens.get(INVENTORY)).closeRequested();closeVehicleRadial();}else if(id==SPAWN_SELECTION||id==OIL_GAME||id==INVENTORY||id==DONATE||id==VEHICLE_RADIAL||id==DEALER)((PhoneGui)screens.get(PHONE)).hide();if(id==SPAWN_SELECTION||id==OIL_GAME||id==INVENTORY||id==VEHICLE_RADIAL)((DonateGui)screens.get(DONATE)).closeRequested();if(id==DONATE){closeVehicleRadial();((InventoryGui)screens.get(INVENTORY)).closeRequested();}if(id==SPAWN_SELECTION||id==OIL_GAME||id==INVENTORY) closeVehicleRadial();if(id==SPAWN_SELECTION||id==OIL_GAME||id==VEHICLE_RADIAL)((InventoryGui)screens.get(INVENTORY)).closeRequested();screen.show(json);}
+            if (json.optInt("o") == 1) {if(id!=BATTLEPASS&&id!=NOTIFICATION&&id!=WORLD_STATUS&&id!=CURRENT_TASK&&id!=TUNE_PHYSICS&&id!=OIL_EARNINGS)((BattlePassGui)screens.get(BATTLEPASS)).closeRequested();if(id!=FURNITURE&&id!=WORLD_STATUS&&id!=NOTIFICATION&&id!=CURRENT_TASK&&id!=OIL_EARNINGS&&id!=TUNE_PHYSICS)((FurnitureGui)screens.get(FURNITURE)).back();if(id==FURNITURE)((NpcDialogGui)screens.get(NPC_DIALOG)).back();if(id!=NOTIFICATION&&id!=WORLD_STATUS&&id!=CURRENT_TASK&&id!=TUNE_PHYSICS)activity.closeQuickMenu();if(id==SPAWN_SELECTION){screens.get(AUTOHUB).reset();screens.get(FUEL).reset();((ConvenienceShopGui)screens.get(CONVENIENCE_SHOP)).reset();((ClothesShopGui)screens.get(CLOTHES_SHOP)).reset();((DealerGui)screens.get(DEALER)).reset();((TuningGui)screens.get(TUNING)).reset();((StylingGui)screens.get(STYLING)).reset();((WheelGui)screens.get(WHEELS)).reset();((NitroGui)screens.get(TUNE_PHYSICS)).reset();}if(id==AUTOHUB||id==FUEL){screens.get(id==AUTOHUB?FUEL:AUTOHUB).reset();}
+                if(id==AUTOHUB||id==FUEL||id==TUNING||id==STYLING||id==WHEELS||id==CLOTHES_SHOP||id==CONVENIENCE_SHOP||id==BATTLEPASS){((PhoneGui)screens.get(PHONE)).hide();((DonateGui)screens.get(DONATE)).closeRequested();((InventoryGui)screens.get(INVENTORY)).closeRequested();closeVehicleRadial();}if(id==PHONE){((DonateGui)screens.get(DONATE)).closeRequested();((InventoryGui)screens.get(INVENTORY)).closeRequested();closeVehicleRadial();}else if(id==SPAWN_SELECTION||id==OIL_GAME||id==INVENTORY||id==DONATE||id==VEHICLE_RADIAL||id==DEALER)((PhoneGui)screens.get(PHONE)).hide();if(id==SPAWN_SELECTION||id==OIL_GAME||id==INVENTORY||id==VEHICLE_RADIAL)((DonateGui)screens.get(DONATE)).closeRequested();if(id==DONATE){closeVehicleRadial();((InventoryGui)screens.get(INVENTORY)).closeRequested();}if(id==SPAWN_SELECTION||id==OIL_GAME||id==INVENTORY) closeVehicleRadial();if(id==SPAWN_SELECTION||id==OIL_GAME||id==VEHICLE_RADIAL)((InventoryGui)screens.get(INVENTORY)).closeRequested();screen.show(json);}
             else if (json.optInt("c") == 1) screen.close(json);
             else screen.update(json);
         } catch (Exception e) { Log.w("MultiriumGUI", "Invalid GUI data for " + id, e); }

@@ -20,7 +20,7 @@ public final class NewSpeedArcView extends View {
         float radius=height-stroke*.5f;
         float cx=left+width/2f,cy=top+height-height*.036f;
         arc.set(cx-radius,cy-radius,cx+radius,cy+radius);
-        paint.setShader(new LinearGradient(left,0,left+width,0,new int[]{0xff64e4e6,0xff85f6e8,0xffe6dc79,0xffed5267},new float[]{0f,.45f,.75f,1f},Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(left,0,left+width,0,new int[]{0xffE02248,0xff85f6e8,0xffe6dc79,0xffed5267},new float[]{0f,.45f,.75f,1f},Shader.TileMode.CLAMP));
     }
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c); if(speed==0 || stroke<=0) return;

@@ -12,7 +12,7 @@ public class OldSpeedArcView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF arc = new RectF();
     private int speed;
-    private static final int[] COLORS = {0xff37d67a, 0xfff2e04b, 0xfff2a34b, 0xffd6455d, 0xffa02035};
+    private static final int[] COLORS = {0xff37d67a, 0xffE02248, 0xfff2a34b, 0xffd6455d, 0xffa02035};
     private static final int[] STOPS = {0,100,200,300,450};
     public OldSpeedArcView(Context c, AttributeSet a) { super(c,a); paint.setStyle(Paint.Style.STROKE); paint.setStrokeCap(Paint.Cap.ROUND); }
     public void setSpeed(int value) { int next = Math.max(0, Math.min(450, value)); if (next != speed) { speed = next; invalidate(); } }

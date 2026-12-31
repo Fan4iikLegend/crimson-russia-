@@ -23,7 +23,7 @@ public final class QuickMenuGui {
  private void put(FrameLayout parent,View child,int x,int y,int w,int h){FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(w),px(h));lp.leftMargin=Math.round(x*scale);lp.topMargin=Math.round(y*scale);parent.addView(child,lp);}
  private TextView text(String value,int size,int gravity){TextView v=new TextView(activity);v.setText(value);v.setTextColor(Color.WHITE);v.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));v.setTypeface(activity.getResources().getFont(R.font.din_pro_bold));v.setGravity(gravity);v.setIncludeFontPadding(false);v.setSingleLine(true);return v;}
  private ImageView image(int res){ImageView v=new ImageView(activity);v.setImageResource(res);v.setScaleType(ImageView.ScaleType.FIT_CENTER);return v;}
- private RippleDrawable tileBackground(){GradientDrawable d=new GradientDrawable();d.setColor(0x95000000);d.setCornerRadius(px(10));GradientDrawable mask=new GradientDrawable();mask.setColor(Color.WHITE);mask.setCornerRadius(px(10));return new RippleDrawable(ColorStateList.valueOf(0x44FFD21E),d,mask);}
+ private RippleDrawable tileBackground(){GradientDrawable d=new GradientDrawable();d.setColor(0x95000000);d.setCornerRadius(px(10));GradientDrawable mask=new GradientDrawable();mask.setColor(Color.WHITE);mask.setCornerRadius(px(10));return new RippleDrawable(ColorStateList.valueOf(0x44E01A42),d,mask);}
  public void toggle(){if(!back())show();}
  public void show(){if(overlay!=null||root.getWidth()<=0||root.getHeight()<=0||activity.isFinishing())return;
   scale=Math.min(root.getWidth()/1536f,root.getHeight()/674f);

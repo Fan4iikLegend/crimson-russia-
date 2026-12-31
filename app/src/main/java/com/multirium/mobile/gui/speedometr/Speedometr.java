@@ -109,8 +109,30 @@ public class Speedometr {
         binding.speed.setOnClickListener(v -> {
             Samp.getInstance().requestVehicleRadial();
         });
+        initFig();
         applyInterfaceStyle();
         nativeInit();
+    }
+
+    private com.multirium.mobile.gui.util.FigView fig;
+    private boolean needStart;
+    private void initFig() {
+        fig = new com.multirium.mobile.gui.util.FigView(activity, "speed");
+        binding.getRoot().addView(fig, new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(-1, -1));
+        fig.onClick("вкл\\выкл двигатель", () -> nativeSendClick(needStart ? 7 : BUTTON_ENGINE));
+        fig.onClick("вкл\\выкл фары", () -> nativeSendClick(BUTTON_LIGHT));
+        fig.onClick("открыть\\закрыть двери", () -> nativeSendClick(BUTTON_DOOR));
+        fig.onClick("левый поворотник", () -> nativeSendClick(BUTTON_TURN_LEFT));
+        fig.onClick("аварийка", () -> nativeSendClick(BUTTON_TURN_ALL));
+        fig.onClick("правый поворотник", () -> nativeSendClick(BUTTON_TURN_RIGHT));
+        fig.onClick("тип меню ну и тп", () -> Samp.getInstance().requestVehicleRadial());
+        fig.onClick("спидак", () -> Samp.getInstance().requestVehicleRadial());
+    }
+    private void hideOldSpeedometer() {
+        if (fig == null) return;
+        android.view.ViewGroup root = (android.view.ViewGroup) binding.getRoot();
+        for (int i = 0; i < root.getChildCount(); i++)
+            if (root.getChildAt(i) != fig) root.getChildAt(i).setVisibility(View.GONE);
     }
 
     private void attachOldButton(View button, int id) {
@@ -132,6 +154,7 @@ public class Speedometr {
         binding.doorIcon.setVisibility(classic ? View.INVISIBLE : View.VISIBLE);
         old.getRoot().setVisibility(classic ? View.VISIBLE : View.INVISIBLE);
         scalePanels();
+        hideOldSpeedometer();
     }
 
     public void showMenu(boolean toggle) {
@@ -182,6 +205,10 @@ public class Speedometr {
             boolean right = active && (state == TurnLightState.TURNLIGHT_RIGHT.ordinal()
                     || state == TurnLightState.TURNLIGHT_ALL.ordinal());
             boolean all = active && state == TurnLightState.TURNLIGHT_ALL.ordinal();
+            int red = com.multirium.mobile.gui.util.FigView.CRIMSON;
+            fig.setTint("левый поворотник", left ? red : 0);
+            fig.setTint("правый поворотник", right ? red : 0);
+            fig.setTint("аварийка", all ? red : 0);
             old.oldLeftSignal.setSelected(left);
             old.oldRightSignal.setSelected(right);
             old.oldHazards.setSelected(all);
@@ -199,6 +226,7 @@ public class Speedometr {
     public void updateSpeed(int speed) {
         activity.runOnUiThread(() -> {
             binding.speed.setText(Integer.toString(speed));
+            fig.setText("000", String.format(Locale.ROOT, "%03d", speed));
             old.oldSpeedValue.setText(Integer.toString(speed));
             old.oldSpeedArc.setSpeed(speed);
             binding.lrSpeedArc.setSpeed(speed);
@@ -208,8 +236,15 @@ public class Speedometr {
     public void update(int fuel, int hp, int engine, int light, int lock, boolean startRequired) {
         activity.runOnUiThread(() -> {
             int visibility = startRequired ? View.VISIBLE : View.GONE;
-            if (binding.engineStart.getVisibility() != visibility) binding.engineStart.setVisibility(visibility);
+            if (binding.engineStart.getVisibility() != visibility) binding.engineStart.setVisibility(View.GONE);
             int healthPercent = Math.min(100, Math.max(0, hp / 10));
+            needStart = startRequired;
+            fig.setValue("топливо прогресс", fuel / 100f);
+            fig.setValue("урон тачки прогресс", healthPercent / 100f);
+            fig.setTint("вкл\\выкл двигатель", engine != 0 ? 0 : 0xFF9A9A9A);
+            fig.setTint("двигатель вкл", engine != 0 ? 0 : 0xFF777777);
+            fig.setTint("фары выкл", light != 0 ? 0xFFFFFFFF : 0);
+            fig.setTint("двери хс чо", lock != 0 ? com.multirium.mobile.gui.util.FigView.CRIMSON : 0);
             binding.healthProgress.setProgress(healthPercent);
             old.oldHealthValue.setText(healthPercent + "%");
             old.oldFuelValue.setText(String.format(Locale.ROOT, "%03d", Math.max(0, fuel)));
@@ -233,7 +268,7 @@ public class Speedometr {
     // No fake odometer value and no new JNI entry point.
     public void updateMileage(long mileage) {
         activity.runOnUiThread(() -> {
-            if (lastMileage == mileage) return;
+            if (fig != null || lastMileage == mileage) return;
             lastMileage = mileage;
             boolean available = mileage >= 0;
             binding.odometerBg.setVisibility(available ? View.VISIBLE : View.INVISIBLE);

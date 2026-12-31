@@ -4,7 +4,7 @@
     <item>
         <shape>
             <corners android:radius="@dimen/_5sdp" />
-            <gradient android:startColor="#ff3db9ff" android:endColor="#ff044b93" android:angle="315.0" />
+            <gradient android:startColor="#ffE02248" android:endColor="#ff930421" android:angle="315.0" />
         </shape>
     </item>
 </layer-list>

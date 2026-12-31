@@ -151,24 +151,48 @@ public final class InventoryView extends View {
         return true;
     }
 
+private float crOx, crOy;
+    private void cr(Canvas c, int id, float x, float y, float w, float h) {
+        android.graphics.drawable.Drawable d = getContext().getDrawable(id);
+        d.setBounds((int) x, (int) y, (int) (x + w), (int) (y + h));
+        d.draw(c);
+    }
+    private void crSlot(Canvas c, int index, float x, float y) {
+        if (index == selected) border(c, x, y, 90, 90, 9, ACCENT, 2.5f);
+        int itemId = slots[index][0];
+        if (itemId == 0 || catalog[itemId] == null) return;
+        drawItemImage(c, index, itemId, x, y, 90);
+        if (slots[index][1] > 1) txt(c, "×" + slots[index][1], x + 74, y + 18, 13, WHITE, bold, Paint.Align.CENTER);
+    }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        scaleX = getWidth() / DESIGN_W;
-        scaleY = getHeight() / DESIGN_H;
-        if (scaleX <= 0f || scaleY <= 0f) return;
-        canvas.drawColor(0xD90B0D12);
+        scaleX = scaleY = Math.min(getWidth() / 1066f, getHeight() / 505f);
+        if (scaleX <= 0f) return;
+        crOx = (getWidth() - 1066 * scaleX) / 2;
+        crOy = (getHeight() - 505 * scaleY) / 2;
+        canvas.drawColor(0xF0101010);
         canvas.save();
+        canvas.translate(crOx, crOy);
         canvas.scale(scaleX, scaleY);
-
-        drawBackground(canvas);
-        drawHeader(canvas);
-        drawCharacter(canvas);
-        drawGrid(canvas);
-        drawDetails(canvas);
-        if (modal != 0 && selected >= 0 && slots[selected][0] != 0) drawModal(canvas);
-
+        cr(canvas, com.multirium.mobile.R.drawable.cr_inv_bg, 0, 0, 1066, 505);
+        cr(canvas, com.multirium.mobile.R.drawable.cr_inv_art, 0, 0, 1066, 505);
+        android.graphics.Bitmap preview = ModelPreview.get(skin, 0, 35);
+        if (preview != null) { paint.setColor(WHITE); canvas.drawBitmap(preview, null, fit(preview, 130, 75, 310, 385), paint); }
+        else if (ModelPreview.request(skin, 0, 35)) postInvalidateDelayed(650);
+        for (int i = 0; i < 6; i++) crSlot(canvas, 24 + i, i < 3 ? 38 : 312, 72 + (i % 3) * 108);
+        for (int cell = 0; cell < 14; cell++) {
+            int slot = inventoryPage * 14 + cell;
+            if (slot < 24) crSlot(canvas, slot, 482 + (cell % 5) * 120, 72 + (cell / 5) * 108);
+        }
+        if (modal != 0 && selected >= 0 && slots[selected][0] != 0) {
+            canvas.translate(533, 252);
+            canvas.scale(.9f, .9f);
+            canvas.translate(-640, -320);
+            drawModal(canvas);
+        }
         canvas.restore();
     }
+
 
     private void drawBackground(Canvas canvas) {
         rect(canvas, 0, 0, DESIGN_W, DESIGN_H, 0, 0xF0191A1C);
@@ -209,7 +233,7 @@ public final class InventoryView extends View {
         Bitmap preview = ModelPreview.get(skin, 0, 35);
         if (preview != null) {
             paint.setColor(WHITE);
-            canvas.drawBitmap(preview, null, new RectF(210, 98, 340, 485), paint);
+            canvas.drawBitmap(preview, null, fit(preview, 210, 98, 340, 485), paint);
         } else {
             txt(canvas, "ПЕРСОНАЖ", 275, 285, 16, TEXT, body, Paint.Align.CENTER);
             if (ModelPreview.request(skin, 0, 35)) postInvalidateDelayed(500);
@@ -272,8 +296,7 @@ public final class InventoryView extends View {
             Bitmap preview = ModelPreview.get(model, itemId == 9 ? 2 : 0, 35);
             if (preview != null) {
                 paint.setColor(WHITE);
-                canvas.drawBitmap(preview, null,
-                        new RectF(x + width * .22f, y + 7, x + width * .78f, y + 70), paint);
+                canvas.drawBitmap(preview, null, fit(preview, x + width * .22f, y + 7, x + width * .78f, y + 70), paint);
             } else {
                 drawImage(canvas, itemId == 9 && model == 18926
                         ? drawableId(catalog[itemId].icon) : 0, x + 16, y + 7, width - 32, 64);
@@ -329,7 +352,7 @@ public final class InventoryView extends View {
 
     private void detailButton(Canvas canvas, String title, int code, float x, float y,
                               float width, float height, boolean enabled) {
-        int color = !enabled ? 0xFF4A3D17 : 0xFFFFC527;
+        int color = !enabled ? 0xFF4A3D17 : 0xFFE02248;
         rect(canvas, x, y, width, height, 12, color);
         fitText(canvas, title, x + width / 2f, y + height / 2f + 5, 17,
                 enabled ? 0xFF181818 : 0xFFAAA08A, bold, width - 12);
@@ -433,35 +456,21 @@ public final class InventoryView extends View {
         return model < 1 || model > 20000 || model == 74 ? 23 : model;
     }
 
-    private int hitSlot(float x, float y) {
-        if (x >= 570 && x < 570 + 6 * 120 && y >= 95 && y < 95 + 3 * 136) {
-            int col = (int) ((x - 570) / 120);
-            int row = (int) ((y - 95) / 136);
-            float localX = (x - 570) % 120;
-            float localY = (y - 95) % 136;
-            if (col < 6 && row < 3 && localX <= 110 && localY <= 112) {
-                int slot = inventoryPage * PAGE_SIZE + row * 6 + col;
-                if (slot >= 24) return slot == inventoryPage * PAGE_SIZE + PAGE_SIZE - 1 ? -2 : -1;
-                if (slot == inventoryPage * PAGE_SIZE + PAGE_SIZE - 1 && slots[slot][0] == 0)
-                    return -2;
-                return slot;
-            }
-        }
-        if (y >= 96 && y < 96 + 3 * 124) {
-            int row = (int) ((y - 96) / 124);
-            for (int col = 0; col < 2; col++) {
-                float left = col == 0 ? 45 : 405;
-                if (x >= left && x <= left + 106 && (y - 96) % 124 <= 110)
-                    return 24 + row * 2 + col;
-            }
+private int hitSlot(float x, float y) {
+        for (int i = 0; i < 6; i++) if (inside(x, y, i < 3 ? 38 : 312, 72 + (i % 3) * 108, 90, 90)) return 24 + i;
+        if (inside(x, y, 962, 288, 90, 90)) return -2;
+        for (int cell = 0; cell < 14; cell++) if (inside(x, y, 482 + (cell % 5) * 120, 72 + (cell / 5) * 108, 90, 90)) {
+            int slot = inventoryPage * 14 + cell;
+            return slot < 24 ? slot : -1;
         }
         return -1;
     }
 
+
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (scaleX <= 0f || scaleY <= 0f) return true;
-        float x = event.getX() / scaleX;
-        float y = event.getY() / scaleY;
+        float x = (event.getX() - crOx) / scaleX;
+        float y = (event.getY() - crOy) / scaleY;
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             downX = x;
             downY = y;
@@ -473,17 +482,17 @@ public final class InventoryView extends View {
         boolean dragged = Math.hypot(x - downX, y - downY) > 28;
 
         if (modal != 0) {
-            handleModalTouch(x, y);
+            handleModalTouch((x - 533) / .9f + 640, (y - 252) / .9f + 320);
             invalidate();
             return true;
         }
 
-        if (x >= 1200 && y <= 64) {
+        if (inside(x, y, 1000, 7, 52, 51)) {
             if (listener != null) listener.closeRequested();
             return true;
         }
 
-        if (inside(x, y, 962, 25, 82, 34)) {
+        if (dragged && downSlot < 0 && inside(x, y, 482, 72, 570, 306)) {
             inventoryPage = 1 - inventoryPage;
             selected = -1;
             invalidate();
@@ -507,8 +516,9 @@ public final class InventoryView extends View {
                 selected = slots[endSlot][0] == 0 ? -1 : endSlot;
             }
         } else if (selected >= 0 && slots[selected][0] != 0) {
-            if (inside(x, y, 990, 510, 265, 94) && selected < 24) modal = 1;
-            else if (inside(x, y, 470, 510, 510, 94)) modal = 2;
+            if (inside(x, y, 784, 400, 268, 72)) modal = 1;
+            else if (inside(x, y, 39, 400, 356, 72) && selected < 24 && catalog[slots[selected][0]].price > 0) modal = 3;
+            else if (inside(x, y, 482, 400, 302, 72)) modal = 2;
             amount = 1;
         }
         invalidate();
@@ -545,5 +555,11 @@ public final class InventoryView extends View {
     @Override public boolean performClick() {
         super.performClick();
         return true;
+    }
+
+    private static android.graphics.RectF fit(android.graphics.Bitmap b, float l, float t, float r, float bottom) {
+        float k = Math.min((r - l) / b.getWidth(), (bottom - t) / b.getHeight());
+        float w = b.getWidth() * k, h = b.getHeight() * k, x = (l + r - w) / 2, y = (t + bottom - h) / 2;
+        return new android.graphics.RectF(x, y, x + w, y + h);
     }
 }
