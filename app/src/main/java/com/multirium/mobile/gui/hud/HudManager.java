@@ -159,7 +159,7 @@ public class HudManager {
             if (Samp.getInstance().recorderUi != null) Samp.getInstance().recorderUi.refresh();
             binding.collapse.setRotation(expanded ? 180f : 0f);
         });
-        if (Samp.getInstance().recorderUi != null) Samp.getInstance().recorderUi.attach(binding.recorder, binding.calendar, binding.hudMain);
+        if (Samp.getInstance().recorderUi != null) Samp.getInstance().recorderUi.attach(binding.recorder, null, binding.hudMain);
         hudVersion = HudPerformance.buildType(activity) + " " + HudPerformance.architecture()
                 + " (v" + HudPerformance.buildVersion(activity) + ")";
         refreshPerformance();
@@ -184,7 +184,6 @@ public class HudManager {
             if (chatHidden) Samp.getInstance().mChat.hideChat(); else Samp.getInstance().mChat.showChat();
         });
         // кнопка рации открывает Crimson Pass
-        fig.onClick("рация", () -> com.nvidia.devtech.NvEventQueueActivity.getInstance().sendCommand("/crmpass".getBytes()));
         fig.onHold("микро", () -> { if (!voiceHeld) { voiceHeld = true; nativeVoiceStart(); fig.setTint("микро", com.multirium.mobile.gui.util.FigView.CRIMSON); } }, this::releaseVoice);
         fig.setText("МОСКВА", "CRIMSON ");
         fig.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(this::applyRadarPosition));
@@ -193,7 +192,7 @@ public class HudManager {
     private boolean chatHidden;
     private void hideOldHud() {
         if (fig == null) return;
-        for (View v : new View[]{binding.lrPlayerPanel, old.getRoot(), binding.phoneButton, binding.calendar, binding.collapse, binding.recorder})
+        for (View v : new View[]{binding.lrServerInfo, binding.lrPlayerPanel, old.getRoot(), binding.phoneButton, binding.calendar, binding.collapse, binding.recorder})
             if (v != null) v.setVisibility(View.GONE);
     }
 
@@ -294,7 +293,7 @@ public class HudManager {
 
     private boolean showRenderDebug() {
         return activity.getSharedPreferences("lr_settings_ui", Activity.MODE_PRIVATE)
-                .getBoolean("render_debug", true);
+                .getBoolean("render_debug", false);
     }
 
     private void refreshPerformance() {
@@ -313,7 +312,13 @@ public class HudManager {
         binding.lrFpsLabel.setVisibility(View.VISIBLE);
     }
 
+    private String rawNick = "";
+    public String getPlayerNick() { return rawNick.isEmpty() ? playerName : rawNick; }
+    public int getPlayerId() { return playerId; }
+    public int getMoney() { return current_real_money; }
+
     public void updatePlayerInfo(String str, int i) {
+        this.rawNick = str == null ? "" : str;
         this.playerName = formatPlayerName(str);
         this.playerId = i;
         activity.runOnUiThread(this::updatePlayerInfoDisplay);
@@ -655,7 +660,7 @@ public class HudManager {
             if (toggle) refreshSelectedServer();
             if (binding.gameLogo != null) {
                 binding.gameLogo.setVisibility(View.GONE);
-                binding.lrServerInfo.setVisibility(toggle ? View.VISIBLE : View.INVISIBLE);
+                binding.lrServerInfo.setVisibility(View.GONE);
             }
         });
     }

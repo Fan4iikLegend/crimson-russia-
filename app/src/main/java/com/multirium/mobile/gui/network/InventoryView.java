@@ -152,6 +152,22 @@ public final class InventoryView extends View {
     }
 
 private float crOx, crOy;
+    private void drawHeaderData(Canvas c) {
+        com.multirium.mobile.gui.hud.HudManager hud = com.multirium.mobile.core.Samp.getInstance().mHudManager;
+        String nick = hud == null ? "" : hud.getPlayerNick() + " [" + hud.getPlayerId() + "]";
+        fitText(c, nick, 165, 47, 13, WHITE, bold, 98);
+        fitText(c, hud == null ? "" : String.format(Locale.US, "%,d", hud.getMoney()).replace(',', ' '), 297, 47, 13, WHITE, bold, 66);
+        fitText(c, String.format(Locale.US, "ВЕС: %.1f / 50 кг", weight / 1000f), 796, 48, 16, WHITE, bold, 100);
+        border(c, 482, 72, 90, 90, 9, 0xFFA3A3A3, 1.5f);
+        if (selected < 0 || selected >= slots.length || slots[selected][0] == 0 || catalog[slots[selected][0]] == null) {
+            fitText(c, "Выберите предмет", 672, 441, 15, 0xFF919191, bold, 200);
+            return;
+        }
+        Item item = catalog[slots[selected][0]];
+        drawItemImage(c, selected, slots[selected][0], 488, 405, 66);
+        fitText(c, item.name + " (" + Math.max(1, slots[selected][1]) + " шт)", 672, 424, 16, WHITE, bold, 205);
+        fitText(c, String.format(Locale.US, "%.2f кг за штуку", item.grams / 1000f), 672, 447, 13, 0xFF919191, bold, 205);
+    }
     private void cr(Canvas c, int id, float x, float y, float w, float h) {
         android.graphics.drawable.Drawable d = getContext().getDrawable(id);
         d.setBounds((int) x, (int) y, (int) (x + w), (int) (y + h));
@@ -179,6 +195,7 @@ private float crOx, crOy;
         android.graphics.Bitmap preview = ModelPreview.get(skin, 0, 35);
         if (preview != null) { paint.setColor(WHITE); canvas.drawBitmap(preview, null, fit(preview, 130, 75, 310, 385), paint); }
         else if (ModelPreview.request(skin, 0, 35)) postInvalidateDelayed(650);
+        drawHeaderData(canvas);
         for (int i = 0; i < 6; i++) crSlot(canvas, 24 + i, i < 3 ? 38 : 312, 72 + (i % 3) * 108);
         for (int cell = 0; cell < 14; cell++) {
             int slot = inventoryPage * 14 + cell;

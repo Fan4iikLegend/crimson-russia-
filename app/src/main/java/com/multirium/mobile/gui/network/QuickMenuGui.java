@@ -32,6 +32,7 @@ public final class QuickMenuGui {
   put(canvas,text("Меню",48,Gravity.START|Gravity.CENTER_VERTICAL),116,39,360,57);
   View line=new View(activity);line.setBackgroundColor(0xddffffff);put(canvas,line,230,99,1072,2);
   ImageView close=image(R.drawable.lr_game_menu_cross);close.setPadding(px(12),px(12),px(12),px(12));close.setContentDescription("Закрыть меню");put(canvas,close,1354,26,80,80);close.setOnClickListener(v->back());
+  TextView pass=text("CRIMSON PASS",26,Gravity.CENTER);GradientDrawable red=new GradientDrawable();red.setColor(0xFFC8102E);red.setCornerRadius(px(10));pass.setBackground(red);put(canvas,pass,1030,34,272,56);pass.setOnClickListener(v->{if(back())command("/crmpass");});
   for(int i=0;i<NAMES.length;i++){final int index=i;int x=143+(i%4)*327,y=129+(i/4)*175;FrameLayout cell=new FrameLayout(activity);cell.setBackground(tileBackground());cell.setClickable(true);cell.setFocusable(true);cell.setContentDescription(NAMES[i]);put(canvas,cell,x,y,272,149);put(cell,image(ICONS[i]),104,32,64,62);put(cell,text(NAMES[i],20,Gravity.CENTER),4,110,264,31);cell.setOnClickListener(v->choose(index));}
   overlay.bringToFront();overlay.requestFocus();
  }

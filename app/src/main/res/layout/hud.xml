@@ -106,5 +106,4 @@
             app:layout_constraintWidth_percent="0.46" app:layout_constraintHeight_default="percent"
             app:layout_constraintHeight_percent="0.115" app:layout_constraintHorizontal_bias="0" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-<com.multirium.mobile.gui.util.CrimsonPlacer android:tag="hud" android:layout_width="1px" android:layout_height="1px"/>
 </androidx.constraintlayout.widget.ConstraintLayout>

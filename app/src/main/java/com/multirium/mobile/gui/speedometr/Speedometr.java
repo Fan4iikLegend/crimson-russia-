@@ -226,7 +226,7 @@ public class Speedometr {
     public void updateSpeed(int speed) {
         activity.runOnUiThread(() -> {
             binding.speed.setText(Integer.toString(speed));
-            fig.setText("000", String.format(Locale.ROOT, "%03d", speed));
+            fig.setText("спидак", String.format(Locale.ROOT, "%03d", speed));
             old.oldSpeedValue.setText(Integer.toString(speed));
             old.oldSpeedArc.setSpeed(speed);
             binding.lrSpeedArc.setSpeed(speed);

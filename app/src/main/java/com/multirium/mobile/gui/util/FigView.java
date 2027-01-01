@@ -92,13 +92,17 @@ public final class FigView extends View {
     public void onClick(String group, Runnable action) { click.put(group, action); }
     public void onHold(String group, Runnable press, Runnable release) { down.put(group, press); up.put(group, release); }
 
-    private float scale() { return Math.min(getWidth() / designW, getHeight() / designH); }
+    /** Крупнее макета: элементы прижаты к краям, поэтому масштаб считаем от "полезной" высоты. */
+    private float scale() {
+        boolean hud = designW < 2000;
+        return Math.min(getWidth() / (hud ? designW : 2200f), getHeight() / (hud ? 640f : 1000f));
+    }
 
     /** Смещение группы: края прижимаются к краям экрана, середина к центру. */
     private float[] offset(String group) {
         RectF b = boxes.get(group);
         float s = scale(), w = getWidth() - designW * s, h = getHeight() - designH * s;
-        if (b == null) return new float[]{w / 2, h};
+        if (b == null || designW >= 2000) return new float[]{w / 2, h}; // спидометр весь по центру
         float fx = b.centerX() < designW * .3f ? 0 : b.centerX() > designW * .7f ? 1 : .5f;
         float fy = b.centerY() < designH * .4f ? 0 : b.centerY() > designH * .6f ? 1 : .5f;
         return new float[]{w * fx, h * fy};
