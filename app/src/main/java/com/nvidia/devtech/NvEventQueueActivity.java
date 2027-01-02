@@ -297,29 +297,43 @@ public abstract class NvEventQueueActivity extends AppCompatActivity implements 
                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 
+    private final int[] touchX = new int[3], touchY = new int[3];
+    private int touchMask;
+
+    private void sendTouch(int action, int id) {
+        customMultiTouchEvent(action, id, touchX[0], touchY[0], touchX[1], touchY[1], touchX[2], touchY[2]);
+    }
+
+    private void releaseAllTouches() {
+        for (int id = 0; id < 3; id++) {
+            if ((touchMask & (1 << id)) == 0) continue;
+            sendTouch(MotionEvent.ACTION_POINTER_UP, id);
+            touchMask &= ~(1 << id);
+        }
+    }
+
     @Override
     public boolean onTouch(View view, MotionEvent event) {
-        int x1 = 0, y1 = 0, x2 = 0, y2 = 0, x3 = 0, y3 = 0;
-        // marshal up the data.
-        int numEvents = event.getPointerCount();
-        for (int i = 0; i < numEvents; i++) {
-            // only use pointers 0 and 1, 2, 3
-            int pointerId = event.getPointerId(i);
-            if (pointerId == 0) {
-                x1 = (int) event.getX(i);
-                y1 = (int) event.getY(i);
-            } else if (pointerId == 1) {
-                x2 = (int) event.getX(i);
-                y2 = (int) event.getY(i);
-            } else if (pointerId == 2) {
-                x3 = (int) event.getX(i);
-                y3 = (int) event.getY(i);
+        int action = event.getActionMasked();
+        // новый жест при "висящих" пальцах - сначала отпускаем их
+        if (action == MotionEvent.ACTION_DOWN) releaseAllTouches();
+        for (int i = 0; i < event.getPointerCount(); i++) {
+            int id = event.getPointerId(i);
+            if (id < 3) {
+                touchX[id] = (int) event.getX(i);
+                touchY[id] = (int) event.getY(i);
             }
         }
-
+        // ACTION_CANCEL (жест от края, окно поверх) относится ко всем пальцам сразу
+        if (action == MotionEvent.ACTION_CANCEL) {
+            releaseAllTouches();
+            return true;
+        }
         int pointerId = event.getPointerId(event.getActionIndex());
-        int action = event.getActionMasked();
-        customMultiTouchEvent(action, pointerId, x1, y1, x2, y2, x3, y3);
+        if (action != MotionEvent.ACTION_MOVE && pointerId >= 3) return true;
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) touchMask |= 1 << pointerId;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) touchMask &= ~(1 << pointerId);
+        sendTouch(action, pointerId);
         return true;
     }
 

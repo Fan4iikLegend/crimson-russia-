@@ -486,7 +486,7 @@
     <string name="players_list_header_second_column">Ник игрока</string>
     <string name="players_list_header_third_column">Уровень</string>
     <string name="players_list_search_hint">Поиск игрока</string>
-    <string name="pre_death_kill_Text">Вы были <font color="#fbc02d">ранены</font> игроком</string>
+    <string name="pre_death_kill_Text">Вы были <font color="#E02248">ранены</font> игроком</string>
     <string name="premium">premium</string>
     <string name="profile_photo">profile photo</string>
     <string name="project_id">russia-game</string>

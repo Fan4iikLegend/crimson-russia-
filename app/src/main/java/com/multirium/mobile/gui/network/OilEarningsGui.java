@@ -35,7 +35,7 @@ final class OilEarningsGui implements ServerGuiManager.Screen {
             c.save();c.translate((getWidth()-450*s)/2,0);c.scale(s,s);
             p.setShader(new LinearGradient(0,0,0,82,0xed074956,0xe9122c32,Shader.TileMode.CLAMP));c.drawRect(0,0,450,82,p);p.setShader(null);
             p.setColor(0xff142b31);c.drawRoundRect(12,65,438,77,6,6,p);
-            p.setColor(0xffffd01c);if(xp>0)c.drawRoundRect(12,65,12+426*xp/100f,77,6,6,p);
+            p.setColor(0xffE01941);if(xp>0)c.drawRoundRect(12,65,12+426*xp/100f,77,6,6,p);
             p.setColor(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextAlign(Paint.Align.LEFT);p.setTextSize(16);c.drawText("Заработано: "+earned+" рублей",12,29,p);
             p.setTextSize(14);c.drawText("Ваш уровень работника: "+level,12,53,p);
             p.setTextSize(10);p.setTextAlign(Paint.Align.CENTER);c.drawText(xp+".00 / 100",225,74,p);c.restore();

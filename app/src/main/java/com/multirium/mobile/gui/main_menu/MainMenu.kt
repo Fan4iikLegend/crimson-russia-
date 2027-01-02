@@ -36,13 +36,13 @@ class MainMenu : NativeGui<PauseMenuBinding>(
             bind.pauseSessionTime.text = "На паузе: $clock"
             val ping = HudPerformance.debugSnapshot()[7]
             bind.pausePing.text = if (ping.isNaN() || ping < 0f) "— ms" else "${ping.toInt()}ms"
-            val color = when { ping.isNaN() || ping < 0f -> 0xFFB4B4B4.toInt(); ping < 100f -> 0xFF42D84A.toInt(); ping < 200f -> 0xFFFFC54D.toInt(); else -> 0xFFFF5D56.toInt() }
+            val color = when { ping.isNaN() || ping < 0f -> 0xFFB4B4B4.toInt(); ping < 100f -> 0xFF42D84A.toInt(); ping < 200f -> 0xFFE02248.toInt(); else -> 0xFFFF5D56.toInt() }
             bind.pausePing.setTextColor(color)
             bind.pauseSignal.setColorFilter(color)
             val battery = try { activity.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) } catch (_: Exception) { null }
             val temp = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
             bind.pauseTemperature.text = if (temp == Int.MIN_VALUE) "—°C" else String.format(Locale.US, "%.1f°C", temp / 10f)
-            bind.pauseTemperature.setTextColor(if (temp == Int.MIN_VALUE) 0xFFB4B4B4.toInt() else if (temp >= 450) 0xFFFF5D56.toInt() else if (temp >= 400) 0xFFFFC54D.toInt() else 0xFF42D84A.toInt())
+            bind.pauseTemperature.setTextColor(if (temp == Int.MIN_VALUE) 0xFFB4B4B4.toInt() else if (temp >= 450) 0xFFFF5D56.toInt() else if (temp >= 400) 0xFFE02248.toInt() else 0xFF42D84A.toInt())
             handler.postDelayed(this, 1000L)
         }
     }

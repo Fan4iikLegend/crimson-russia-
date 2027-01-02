@@ -3,7 +3,7 @@
     <item>
         <shape>
             <corners android:radius="@dimen/_3sdp" />
-            <solid android:color="#0F7DFF" />
+            <solid android:color="#E00D37" />
         </shape>
     </item>
 </layer-list>

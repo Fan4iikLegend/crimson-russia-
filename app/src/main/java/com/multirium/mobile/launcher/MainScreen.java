@@ -112,8 +112,8 @@ public class MainScreen {
     private int clickSoundId = 0;
     private volatile boolean clickSoundLoaded = false;
 
-    private static final String TG_GROUP_URL = "https://t.me/berg_russia";
-    private static final String VK_URL = "https://vk.com/berg_russia";
+    private static final String TG_GROUP_URL = "https://t.me/TheM3mory";
+    private static final String VK_URL = "https://t.me/TheM3mory";
     private static final String SUPPORT_URL = "https://example.com/";
     private static final String TOPUP_URL = "https://example.com/donate";
 
@@ -1206,7 +1206,7 @@ public class MainScreen {
             if (w <= 0f) w = tv.getWidth();
             LinearGradient shader = new LinearGradient(
                     0, 0, w, 0,
-                    new int[]{ 0xFFFFF2B0, 0xFFFFD34D, 0xFFFFA800 },
+                    new int[]{ 0xFFFFF2B0, 0xFFE02248, 0xFFE0002D },
                     null,
                     Shader.TileMode.CLAMP
             );
@@ -1236,7 +1236,7 @@ public class MainScreen {
             if (vip == 1) {
                 colors = new int[]{ 0xFFF6F7FA, 0xFFCFD6E3, 0xFF9AA4B6 };
             } else if (vip == 2) {
-                colors = new int[]{ 0xFFFFF2B0, 0xFFFFD34D, 0xFFFFA800 };
+                colors = new int[]{ 0xFFFFF2B0, 0xFFE02248, 0xFFE0002D };
             } else {
                 colors = new int[]{ 0xFFF7FDFF, 0xFFBFE7FF, 0xFF7FB2FF };
             }

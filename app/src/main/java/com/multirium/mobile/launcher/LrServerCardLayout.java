@@ -14,7 +14,7 @@ import java.util.IdentityHashMap;
 public final class LrServerCardLayout extends FrameLayout {
     private static final float REF_WIDTH = 416f, REF_HEIGHT = 185f;
     private final IdentityHashMap<View, Spec> specs = new IdentityHashMap<>();
-    private int startColor = 0xff70632a, endColor = 0xff62551e, edgeColor = 0xffa99c61;
+    private int startColor = 0xff701124, endColor = 0xff62551e, edgeColor = 0xffa99c61;
     private boolean chosen, hasBonus;
     private int styledWidth = -1;
     private GradientDrawable cardBackground;

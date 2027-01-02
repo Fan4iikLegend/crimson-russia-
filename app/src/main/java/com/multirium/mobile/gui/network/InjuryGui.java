@@ -28,7 +28,7 @@ final class InjuryGui implements ServerGuiManager.Screen {
     private final Samp activity; private final FrameLayout root; private final ServerGuiManager manager;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private Stage stage; private ImageView rays; private TextView hospital,help,helpInfo; private int session; private long unlockAt; private boolean advertised,waiting;
-    private final Runnable tick=new Runnable(){public void run(){if(stage==null)return;long left=Math.max(0,(unlockAt-SystemClock.elapsedRealtime()+999)/1000);hospital.setText(waiting?"Отправка…":left>0?"Доступно через "+left:"В больницу");hospital.setBackground(bg(left>0||waiting?0xffbfbfbf:0xffffc400));hospital.setTextColor(left>0||waiting?Color.WHITE:0xff202020);hospital.setEnabled(left==0&&!waiting);handler.postDelayed(this,200);}};
+    private final Runnable tick=new Runnable(){public void run(){if(stage==null)return;long left=Math.max(0,(unlockAt-SystemClock.elapsedRealtime()+999)/1000);hospital.setText(waiting?"Отправка…":left>0?"Доступно через "+left:"В больницу");hospital.setBackground(bg(left>0||waiting?0xffbfbfbf:0xffE0002D));hospital.setTextColor(left>0||waiting?Color.WHITE:0xff202020);hospital.setEnabled(left==0&&!waiting);handler.postDelayed(this,200);}};
     InjuryGui(Samp a,FrameLayout r,ServerGuiManager m){activity=a;root=r;manager=m;}
     void advertise(){if(advertised)return;advertised=true;try{JSONObject j=new JSONObject();j.put("hello",1);manager.send(74,j);}catch(Exception ignored){}}
     boolean back(){return stage!=null;}
@@ -36,9 +36,9 @@ final class InjuryGui implements ServerGuiManager.Screen {
     public void show(JSONObject j){int id=j.optInt("session");if(id<=0)return;hide();session=id;unlockAt=SystemClock.elapsedRealtime()+Math.max(0,Math.min(15,j.optInt("seconds",15)))*1000L;waiting=false;stage=new Stage();stage.setBackgroundColor(0xe5111212);stage.setClickable(true);stage.setElevation(130f);
         rays=image(R.drawable.lr_game_pre_death_pre_death_smile_background);rays.setAlpha(.50f);stage.place(rays,444,-150,712,712,0);RotateAnimation spin=new RotateAnimation(0,360,1,.5f,1,.5f);spin.setDuration(30000);spin.setInterpolator(new LinearInterpolator());spin.setRepeatCount(-1);rays.startAnimation(spin);
         ImageView smile=image(R.drawable.lr_game_pre_death_pre_death_smile);stage.place(smile,685,93,230,238,0);
-        TextView title=label("Вы были ранены");SpannableString span=new SpannableString("Вы были ранены");span.setSpan(new ForegroundColorSpan(0xffffc400),8,span.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);title.setText(span);stage.place(title,250,367,1100,49,34);
+        TextView title=label("Вы были ранены");SpannableString span=new SpannableString("Вы были ранены");span.setSpan(new ForegroundColorSpan(0xffE0002D),8,span.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);title.setText(span);stage.place(title,250,367,1100,49,34);
         String killer=j.optString("killer","");int killerId=j.optInt("killerId",-1);if(killerId>=0&&!killer.isEmpty()){TextView k=label("Вас убил: "+killer+" ["+killerId+"]");stage.place(k,230,420,1140,35,22);}
-        help=label("Ждать помощи");help.setBackground(bg(0xff165975));stage.place(help,256,467,400,71,26);help.setOnClickListener(v->{help.setEnabled(false);send(0);});
+        help=label("Ждать помощи");help.setBackground(bg(0xff751225));stage.place(help,256,467,400,71,26);help.setOnClickListener(v->{help.setEnabled(false);send(0);});
         hospital=label("");stage.place(hospital,944,467,400,71,26);hospital.setOnClickListener(v->{if(SystemClock.elapsedRealtime()<unlockAt||waiting)return;waiting=true;send(1);handler.postDelayed(()->{if(stage!=null&&session==id)waiting=false;},2500);});
         helpInfo=label("*вызов врача скорой помощи");stage.place(helpInfo,225,549,462,64,18);
         TextView note=label("*отправляет Вас в больницу —\nдоступно через 15 секунд");stage.place(note,913,549,462,64,18);

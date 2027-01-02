@@ -93,7 +93,7 @@ final class FurnitureGui implements ServerGuiManager.Screen {
             String title="Соберите мебель, перетаскивая детали.";
             float start=(1536-75-paint.measureText(title))/2;
             c.drawBitmap(warning,null,new RectF(start,5,start+61,66),paint);c.drawText(title,start+75,46,paint);
-            paint.setColor(closePressed?0xff086582:0xff004b69);c.drawRoundRect(close,9,9,paint);paint.setColor(Color.WHITE);paint.setTextSize(24);paint.setTextAlign(Paint.Align.CENTER);c.drawText("Закрыть",close.centerX(),641,paint);
+            paint.setColor(closePressed?0xff820820:0xff690015);c.drawRoundRect(close,9,9,paint);paint.setColor(Color.WHITE);paint.setTextSize(24);paint.setTextAlign(Paint.Align.CENTER);c.drawText("Закрыть",close.centerX(),641,paint);
             c.restore();
         }
         @Override public boolean onTouchEvent(MotionEvent e){

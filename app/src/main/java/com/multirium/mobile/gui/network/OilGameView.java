@@ -72,7 +72,7 @@ public final class OilGameView extends View {
         Path clip=new Path(); clip.addRoundRect(inside,new float[]{0,0,0,0,32,32,32,32},Path.Direction.CW);
         c.save(); c.clipPath(clip);
         float y=bottom-(bottom-top)*value/100f;
-        if(blue) p.setShader(new LinearGradient(0,top,0,bottom,0xff08618e,0xff25b7db,Shader.TileMode.CLAMP));
+        if(blue) p.setShader(new LinearGradient(0,top,0,bottom,0xff8E0823,0xffDB2146,Shader.TileMode.CLAMP));
         else { p.setShader(null); p.setColor(0xff202629); }
         c.drawRect(left,y,right,bottom,p); p.setShader(null); c.restore();
         p.setColor(0xffc7dce0); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.BUTT); c.drawLine(x-43,177,x+43,177,p);

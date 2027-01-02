@@ -8,7 +8,7 @@
 
             <stroke
                 android:width="@dimen/_1sdp"
-                android:color="#0F7DFF" />
+                android:color="#E00D37" />
         </shape>
     </item>
 </layer-list>

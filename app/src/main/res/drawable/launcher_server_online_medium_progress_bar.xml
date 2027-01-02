@@ -11,7 +11,7 @@
         <clip>
             <shape>
                 <corners android:radius="@dimen/_6sdp" />
-                <solid android:color="#ffffec2d" />
+                <solid android:color="#ffE02248" />
             </shape>
         </clip>
     </item>

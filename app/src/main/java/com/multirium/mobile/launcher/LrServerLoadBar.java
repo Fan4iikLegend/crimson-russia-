@@ -11,7 +11,7 @@ import android.view.View;
 public final class LrServerLoadBar extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect=new RectF();
-    private int color=0xffffd93a, percent;
+    private int color=0xffE02248, percent;
     public LrServerLoadBar(Context c, AttributeSet a) { super(c,a); }
     public void setLoad(int value,int fillColor) { percent=Math.max(0,Math.min(100,value)); color=fillColor; invalidate(); }
     @Override protected void onDraw(Canvas c) {

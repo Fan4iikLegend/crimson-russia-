@@ -186,8 +186,8 @@ public class Chat {
             for (int i = Math.max(0, chat_lines.size()-12); i < chat_lines.size(); i++) sample.add(chat_lines.get(i));
         } else {
             sample.add(parse("Добро пожаловать на {F4D34D}MULTIRIUM", 0xFFFFFFFF));
-            sample.add(parse("Вы успешно подключились к серверу.", 0xFFFFAC26));
-            sample.add(parse("Настройте интерфейс под себя.", 0xFF36A9D8));
+            sample.add(parse("Вы успешно подключились к серверу.", 0xFFE02148));
+            sample.add(parse("Настройте интерфейс под себя.", 0xFFD82045));
             sample.add(parse("Приятной игры!", 0xFFFFFFFF));
         }
         float px = Math.max(8f, viewportHeight * .0275f * pref("chat.fontSize", 10, 5, 20) / 10f);

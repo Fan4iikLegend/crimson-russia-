@@ -19,8 +19,8 @@ class ServersAdapter(
 
     private data class Palette(val start: Int, val end: Int, val border: Int, val fill: Int)
     private val palettes = listOf(
-        Palette(0xff75672b.toInt(), 0xff63551e.toInt(), 0xffa99a59.toInt(), 0xffffd93a.toInt()),
-        Palette(0xff27566a.toInt(), 0xff1e4a5e.toInt(), 0xff39839b.toInt(), 0xff42c7f3.toInt()),
+        Palette(0xff751225.toInt(), 0xff63551e.toInt(), 0xffa99a59.toInt(), 0xffE02248.toInt()),
+        Palette(0xff6A1022.toInt(), 0xff1e4a5e.toInt(), 0xff9B1732.toInt(), 0xffE02248.toInt()),
         Palette(0xff38695e.toInt(), 0xff30584e.toInt(), 0xff609b89.toInt(), 0xff7ff5d1.toInt()),
         Palette(0xff425760.toInt(), 0xff354750.toInt(), 0xff668998.toInt(), 0xff90cde7.toInt())
     )

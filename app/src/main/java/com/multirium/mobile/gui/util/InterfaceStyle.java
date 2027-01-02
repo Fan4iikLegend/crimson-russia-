@@ -16,7 +16,7 @@ public final class InterfaceStyle {
         return "general." + (hud ? "hud." : "speedometer.") + property + ".cr";
     }
     public static int version(Context context, boolean hud) {
-        return prefs(context).getInt(key(hud, "version"), NEW) == OLD ? OLD : NEW;
+        return NEW;
     }
     public static int scale(Context context, boolean hud) {
         return Math.max(MIN_SCALE, Math.min(MAX_SCALE, prefs(context).getInt(key(hud, "scale"), 100)));

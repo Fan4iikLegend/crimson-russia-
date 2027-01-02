@@ -149,7 +149,7 @@ class SettingsMenu : NativeGui<SettingsMenuLayoutBinding>(Reflection.getOrCreate
         }
         val items = if (page == Page.CHAT) chatRows() else when (tab) {
             0 -> listOf(action("НАСТРОЙКИ ЧАТА") { page = Page.CHAT; render() },
-                action("НАСТРОЙКИ ЗАПИСИ") { page = Page.RECORDER; render() }, action("СМЕНИТЬ HUD") { InterfaceSelector.show(activity, true, bind.root) }, action("СМЕНИТЬ СПИДОМЕТР") { InterfaceSelector.show(activity, false, bind.root) }, debugRow()) + rows(SettingCategory.PERSONALIZATION) + rows(SettingCategory.GAME)
+                action("НАСТРОЙКИ ЗАПИСИ") { page = Page.RECORDER; render() }, debugRow()) + rows(SettingCategory.PERSONALIZATION) + rows(SettingCategory.GAME)
             1 -> listOf(action("УПРАВЛЕНИЕ ПЕШКОМ") { controls(false) }, action("УПРАВЛЕНИЕ В АВТО") { controls(true) }) + rows(SettingCategory.CONTROL).filter { it.type != SettingsType.BUTTON }
             2 -> rows(SettingCategory.GRAPHIC)
             else -> rows(SettingCategory.AUDIO)

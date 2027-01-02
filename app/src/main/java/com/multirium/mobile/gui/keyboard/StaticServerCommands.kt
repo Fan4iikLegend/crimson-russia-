@@ -8,10 +8,27 @@ class StaticServerCommands private constructor() {
         get() = Companion.staticServerCommands
 
     companion object {
+        private var incoming = ArrayList<CommandInfo>()
+
+        @JvmStatic
+        fun receive(json: org.json.JSONObject) {
+            if (json.optInt("s") == 0) incoming = ArrayList()
+            val known = staticServerCommands.associateBy { it.name }
+            for (line in json.optString("t").split("\n")) {
+                val part = line.split("|", limit = 2)
+                if (part[0].isEmpty()) continue
+                val name = "/" + part[0]
+                val old = known[name]
+                val desc = part.getOrElse(1) { "" }.ifEmpty { old?.description ?: "" }
+                incoming.add(CommandInfo(name, desc, old?.props ?: "", false, 0))
+            }
+            if (json.optInt("e") == 1) staticServerCommands = incoming
+        }
+
         const val `$stable`: Int = 8
         @JvmField
         public val INSTANCE: StaticServerCommands = StaticServerCommands()
-        private val staticServerCommands: List<CommandInfo> =
+        private var staticServerCommands: List<CommandInfo> =
             Arrays.asList(
                 CommandInfo("/a", "написать в админ.чат", "[сообщение]", true, 1),
                 CommandInfo(

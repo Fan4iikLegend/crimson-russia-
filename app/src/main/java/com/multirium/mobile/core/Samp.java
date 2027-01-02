@@ -66,6 +66,7 @@ public class Samp extends GTASA implements HeightProvider.HeightListener {
     }
 
     public void requestPhone(){if(!exitRequested&&serverGui!=null)serverGui.requestPhone();}
+    public void reportMusic(){if(!exitRequested&&serverGui!=null)serverGui.reportMusic();}
     public void requestDonate(){if(!exitRequested&&serverGui!=null)serverGui.requestDonate();}
     public void requestInventory(){if(!exitRequested&&serverGui!=null)serverGui.requestInventory();}
     public void requestVehicleRadial(){if(!exitRequested&&serverGui!=null)serverGui.requestVehicleRadial();}

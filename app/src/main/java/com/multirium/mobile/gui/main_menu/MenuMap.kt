@@ -52,8 +52,8 @@ class MenuMap : NativeGui<MenuMapLayoutBinding>(Reflection.getOrCreateKotlinClas
     private val categoryOrder=categories.filter{it.id!=0}.sortedBy{it.order}.map{it.id}
     private val din = ctx.resources.getFont(R.font.din_pro_bold)
     private val visby = ctx.resources.getFont(R.font.visby_round_cf_extra_bold)
-    private val cyan = 0xff33b5e5.toInt()
-    private val yellow = 0xffffc400.toInt()
+    private val cyan = 0xffE02248.toInt()
+    private val yellow = 0xffE0002D.toInt()
     private val dark = 0xdc101c22.toInt()
     private val overlay = FrameLayout(ctx)
     private val map = MapSurface()
@@ -174,7 +174,7 @@ class MenuMap : NativeGui<MenuMapLayoutBinding>(Reflection.getOrCreateKotlinClas
         targetText.layoutParams=LinearLayout.LayoutParams(0,-1,1f)
         title.layoutParams=LinearLayout.LayoutParams(-1,-2);title.maxLines=2;title.ellipsize=android.text.TextUtils.TruncateAt.END;label(title,"",17f);title.typeface=visby;title.gravity=Gravity.START or Gravity.CENTER_VERTICAL
         distance.layoutParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=(4*u).toInt()};label(distance,"",17f,yellow);distance.gravity=Gravity.START or Gravity.CENTER_VERTICAL
-        action.layoutParams=LinearLayout.LayoutParams(-1,(46*u).toInt()).apply{topMargin=(9*u).toInt()};label(action,"Отслеживать",18f);action.typeface=visby;action.background=bg(0xff155975.toInt(),6f)
+        action.layoutParams=LinearLayout.LayoutParams(-1,(46*u).toInt()).apply{topMargin=(9*u).toInt()};label(action,"Отслеживать",18f);action.typeface=visby;action.background=bg(0xff751225.toInt(),6f)
         nearest.layoutParams=p(133,32,Gravity.TOP or Gravity.RIGHT,80,15);label(nearest,"Ближайший",15f);nearest.background=bg(0x8810161b.toInt(),5f)
         lastActionState=-1;refreshRows(); updateInfo()
     }
@@ -259,7 +259,7 @@ class MenuMap : NativeGui<MenuMapLayoutBinding>(Reflection.getOrCreateKotlinClas
             val cat=categories[row.cat]; val icon=if(row.point!=null)estateStateIcon(row.point) else cat.icon
             val d=if(icon!=0&&!section)markerDrawable(icon,cat.tint)?.apply{val size=(21*u).toInt();setBounds(0,0,size,size)} else null
             v.setCompoundDrawables(d,null,null,null)
-            v.background=bg(if(selected)0xcf155975.toInt() else if(section)0x991b2931.toInt() else 0xbb101014.toInt(),5f)
+            v.background=bg(if(selected)0xcf751225.toInt() else if(section)0x991b2931.toInt() else 0xbb101014.toInt(),5f)
             v.alpha=if(off).38f else 1f
             v.layoutParams=LinearLayout.LayoutParams(-2,-2)
             v.setOnClickListener(if(section)null else View.OnClickListener{when(row.kind){0,1->toggleCategory(row.cat);3->row.point?.let{if(disabled.remove(it.cat)){updateVisiblePoints();refreshRows()};select(it);centerOn(it)}}})
@@ -358,7 +358,7 @@ class MenuMap : NativeGui<MenuMapLayoutBinding>(Reflection.getOrCreateKotlinClas
         if(!send(4,q,p)){teleportWaiting=0;return}
         overlay.postDelayed({if(!closed&&teleportWaiting==q){teleportWaiting=0;showRouteMessage("Нет ответа на запрос перемещения")}},6500)
     }
-    private fun updateInfo(){val p=chosen;info.visibility=if(p==null)View.GONE else View.VISIBLE;if(p==null)return;title.text=p.name;val icon=if(p.id<0)R.drawable.map_icon_v105_pin else estateStateIcon(p);if(targetIconKey!=icon){targetIconKey=icon;targetIcon.setImageDrawable(markerDrawable(icon,if(p.id<0)0 else categories[p.cat].tint))};distance.text=if(valid()&&snap[5]>0f)"${hypot(p.x-snap[3],p.y-snap[4]).roundToInt()} м" else "— м";val tracked=isTracked();action.text=when{waiting!=0||waitGround!=0->"Подождите…";tracked->"Перестать отслеживать";else->"Отслеживать"};val actionState=if(waiting!=0||waitGround!=0)2 else if(tracked)1 else 0;if(lastActionState!=actionState){lastActionState=actionState;action.setTextColor(if(tracked)0xff152027.toInt() else Color.WHITE);action.background=bg(if(tracked)0xfff0f3f5.toInt() else if(actionState==2)0xff34434b.toInt() else 0xff155975.toInt(),6f);action.isEnabled=actionState!=2}}
+    private fun updateInfo(){val p=chosen;info.visibility=if(p==null)View.GONE else View.VISIBLE;if(p==null)return;title.text=p.name;val icon=if(p.id<0)R.drawable.map_icon_v105_pin else estateStateIcon(p);if(targetIconKey!=icon){targetIconKey=icon;targetIcon.setImageDrawable(markerDrawable(icon,if(p.id<0)0 else categories[p.cat].tint))};distance.text=if(valid()&&snap[5]>0f)"${hypot(p.x-snap[3],p.y-snap[4]).roundToInt()} м" else "— м";val tracked=isTracked();action.text=when{waiting!=0||waitGround!=0->"Подождите…";tracked->"Перестать отслеживать";else->"Отслеживать"};val actionState=if(waiting!=0||waitGround!=0)2 else if(tracked)1 else 0;if(lastActionState!=actionState){lastActionState=actionState;action.setTextColor(if(tracked)0xff152027.toInt() else Color.WHITE);action.background=bg(if(tracked)0xfff0f3f5.toInt() else if(actionState==2)0xff34434b.toInt() else 0xff751225.toInt(),6f);action.isEnabled=actionState!=2}}
     private fun issue(stop:Boolean,p:Point?){
         waiting=next();waitingStop=stop
         val q=waiting

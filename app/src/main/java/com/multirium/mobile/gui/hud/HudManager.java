@@ -92,6 +92,7 @@ public class HudManager {
         old.oldPhoneButton.setAlpha(1f);
         old.oldPhoneButton.setOnClickListener(v -> Samp.getInstance().requestPhone());
         binding.phoneButton.setOnClickListener(v -> Samp.getInstance().requestPhone());
+        binding.questBtn.setOnClickListener(v -> com.nvidia.devtech.NvEventQueueActivity.getInstance().sendCommand("/crmpass".getBytes()));
         binding.tabletBtn.setOnClickListener(v -> Samp.getInstance().requestPhone());
         old.oldMenuBg.setOnClickListener(v -> Samp.getInstance().toggleQuickMenu());
         old.oldMenuLabel.setOnClickListener(v -> Samp.getInstance().toggleQuickMenu());
@@ -128,6 +129,7 @@ public class HudManager {
         ImageView cameraMode = addVehicleAction(R.drawable.lr_game_hud_overlays_camera_butt,"Сменить вид камеры",.858f,.025f,.075f);
         cameraMode.setOnClickListener(v -> nativeCycleCamera());
 
+        initFigHud();
         loadPlayerNameFromSettings();
         refreshSelectedServer();
         updatePlayerInfoDisplay();
@@ -157,7 +159,7 @@ public class HudManager {
             if (Samp.getInstance().recorderUi != null) Samp.getInstance().recorderUi.refresh();
             binding.collapse.setRotation(expanded ? 180f : 0f);
         });
-        if (Samp.getInstance().recorderUi != null) Samp.getInstance().recorderUi.attach(binding.recorder, binding.calendar, binding.hudMain);
+        if (Samp.getInstance().recorderUi != null) Samp.getInstance().recorderUi.attach(binding.recorder, null, binding.hudMain);
         hudVersion = HudPerformance.buildType(activity) + " " + HudPerformance.architecture()
                 + " (v" + HudPerformance.buildVersion(activity) + ")";
         refreshPerformance();
@@ -165,6 +167,33 @@ public class HudManager {
         isShow = false;
         applyInterfaceStyle();
         viewVisible(viewGroup, View.GONE);
+    }
+
+    private com.multirium.mobile.gui.util.FigView fig;
+    private void initFigHud() {
+        fig = new com.multirium.mobile.gui.util.FigView(activity, "hud");
+        binding.hudMain.addView(fig, 1, new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(-1, -1));
+        fig.onClick("меню", () -> Samp.getInstance().toggleQuickMenu());
+        fig.onClick("рюкз", () -> Samp.getInstance().requestInventory());
+        fig.onClick("телефон", () -> Samp.getInstance().requestPhone());
+        fig.onClick("магаз", () -> Samp.getInstance().requestDonate());
+        fig.onClick("камера", () -> nativeCycleCamera());
+        fig.onClick("скрыть чат", () -> {
+            chatHidden = !chatHidden;
+            if (Samp.getInstance().mChat == null) return;
+            if (chatHidden) Samp.getInstance().mChat.hideChat(); else Samp.getInstance().mChat.showChat();
+        });
+        // кнопка рации открывает Crimson Pass
+        fig.onHold("микро", () -> { if (!voiceHeld) { voiceHeld = true; nativeVoiceStart(); fig.setTint("микро", com.multirium.mobile.gui.util.FigView.CRIMSON); } }, this::releaseVoice);
+        fig.setText("МОСКВА", "CRIMSON ");
+        fig.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(this::applyRadarPosition));
+        hideOldHud();
+    }
+    private boolean chatHidden;
+    private void hideOldHud() {
+        if (fig == null) return;
+        for (View v : new View[]{binding.lrServerInfo, binding.lrPlayerPanel, old.getRoot(), binding.phoneButton, binding.calendar, binding.collapse, binding.recorder})
+            if (v != null) v.setVisibility(View.GONE);
     }
 
     private void loadPlayerNameFromSettings() {
@@ -264,10 +293,11 @@ public class HudManager {
 
     private boolean showRenderDebug() {
         return activity.getSharedPreferences("lr_settings_ui", Activity.MODE_PRIVATE)
-                .getBoolean("render_debug", true);
+                .getBoolean("render_debug", false);
     }
 
     private void refreshPerformance() {
+        if (fig != null) fig.setText("11.11.2021 11:11", new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.ROOT).format(new java.util.Date()));
         if (!showRenderDebug()) { binding.lrFpsLabel.setVisibility(View.INVISIBLE); return; }
         if (externalPerformance) { binding.lrFpsLabel.setVisibility(binding.lrFpsLabel.getText().length() == 0 ? View.INVISIBLE : View.VISIBLE); return; }
         float[] perf = HudPerformance.read();
@@ -282,10 +312,17 @@ public class HudManager {
         binding.lrFpsLabel.setVisibility(View.VISIBLE);
     }
 
+    private String rawNick = "";
+    public String getPlayerNick() { return rawNick.isEmpty() ? playerName : rawNick; }
+    public int getPlayerId() { return playerId; }
+    public int getMoney() { return current_real_money; }
+
     public void updatePlayerInfo(String str, int i) {
+        this.rawNick = str == null ? "" : str;
         this.playerName = formatPlayerName(str);
         this.playerId = i;
         activity.runOnUiThread(this::updatePlayerInfoDisplay);
+        activity.runOnUiThread(() -> { if (fig != null) fig.setText("ID: 0", "ID: " + i); });
     }
 
     private void animateButtonPress(ImageView button) {
@@ -373,7 +410,7 @@ public class HudManager {
     }
 
     public void releaseVoice() {
-        if (voiceHeld) { voiceHeld = false; nativeVoiceStop(); old.oldVoiceButton.setSelected(false); }
+        if (voiceHeld) { voiceHeld = false; nativeVoiceStop(); old.oldVoiceButton.setSelected(false); if (fig != null) fig.setTint("микро", 0); }
     }
 
     public void applyInterfaceStyle() {
@@ -383,6 +420,7 @@ public class HudManager {
         old.getRoot().setVisibility(oldSelected ? View.VISIBLE : View.INVISIBLE);
         binding.phoneButton.setVisibility(oldSelected ? View.GONE : View.VISIBLE);
         updatePanelScale();
+        hideOldHud();
         setupRadarPosition();
     }
 
@@ -408,6 +446,7 @@ public class HudManager {
         float scale = InterfaceStyle.scale(activity, true) / 100f;
         float width = anchor.getWidth() * scale, height = anchor.getHeight() * scale;
         int screenWidth = viewGroup.getWidth(), screenHeight = viewGroup.getHeight();
+        if (fig != null) { width = Math.max(width, 100f); height = Math.max(height, 100f); }
         if (width <= 0 || height <= 0 || screenWidth <= 0 || screenHeight <= 0) return;
         float inset = Math.max(2f * activity.getResources().getDisplayMetrics().density * scale,
                 Math.min(width, height) * 0.015f);
@@ -415,6 +454,10 @@ public class HudManager {
         if (diameter <= 0) return;
         float cx = location[0] - root[0] + width / 2f;
         float cy = location[1] - root[1] + height / 2f;
+        if (fig != null && fig.getWidth() > 0) { // миникарта внутри колец нового HUD
+            android.graphics.RectF map = fig.screenRect("все что с мапой");
+            cx = map.centerX(); cy = map.centerY(); diameter = map.width() * .88f;
+        }
         SetRadarBgPos((cx - diameter / 2f) / screenWidth,
                 (cy - diameter / 2f) / screenHeight,
                 (cx + diameter / 2f) / screenWidth,
@@ -425,6 +468,7 @@ public class HudManager {
 
     public void UpdateHudInfo(int health, int armour) {
         activity.runOnUiThread(() -> {
+            if (fig != null) { fig.setValue("все что с мапой", health / 100f); }
             if (lastHealth != health) {
                 float healthProgress = Math.max(0.0f, Math.min(1.0f, health / 100.0f));
                 if (binding.hpProgress != null) {
@@ -492,6 +536,7 @@ public class HudManager {
             if (binding.moneyCount != null) {
                 binding.moneyCount.setText(formatter.format(money));
                 old.oldMoneyValue.setText(formatter.format(money));
+                if (fig != null) fig.setText("6 270 000", formatter.format(money));
             }
         });
     }
@@ -543,6 +588,7 @@ public class HudManager {
         activity.runOnUiThread(() -> {
             if (binding.moneyCount != null) {
                 binding.moneyCount.setText(formatter.format(current_visual_money));
+                if (fig != null) fig.setText("6 270 000", formatter.format(current_visual_money));
                 old.oldMoneyValue.setText(formatter.format(current_visual_money));
             }
         });
@@ -574,6 +620,7 @@ public class HudManager {
     public void updateHunger(int hunger) {
         activity.runOnUiThread(() -> {
             int value = Math.max(0, Math.min(100, hunger));
+            if (fig != null) fig.setValue("еда", value / 100f);
             binding.lrHungerValue.setText(String.valueOf(value));
             old.oldStatProgress2.setProgress(value);
             old.oldStatValue2.setText(String.valueOf(value));
@@ -599,7 +646,7 @@ public class HudManager {
             if(selected==null) return;
             String name = selected.name;
             String bonus = selected.bonus;
-            int color = 0xffffd445;
+            int color = 0xffE02248;
             String raw = selected.color;
             if (raw != null && !raw.trim().isEmpty()) {
                 try { color = Color.parseColor(raw.trim().startsWith("#") ? raw.trim() : "#" + raw.trim()); } catch (IllegalArgumentException ignored) { }
@@ -613,7 +660,7 @@ public class HudManager {
             if (toggle) refreshSelectedServer();
             if (binding.gameLogo != null) {
                 binding.gameLogo.setVisibility(View.GONE);
-                binding.lrServerInfo.setVisibility(toggle ? View.VISIBLE : View.INVISIBLE);
+                binding.lrServerInfo.setVisibility(View.GONE);
             }
         });
     }
