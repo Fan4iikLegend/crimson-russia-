@@ -72,7 +72,7 @@ public final class ModelPreview {
     static ImageView image(Context c,int model,int kind,int fallback){return new PreviewImage(c,model,kind,fallback,false);}
     static ImageView rotatable(Context c,int model,int kind,int fallback){return new PreviewImage(c,model,kind,fallback,true);}
     /** Detached, centered model. Preserve aspect ratio; no character/background image. */
-    static ImageView product(Context c,int model,int kind,int fallback,boolean rotate,boolean hd){
+    public static ImageView product(Context c,int model,int kind,int fallback,boolean rotate,boolean hd){
         PreviewImage v=new PreviewImage(c,model,kind,fallback,rotate);
         v.captureSize=hd?512:256;v.productPresentation=true;
         return v;

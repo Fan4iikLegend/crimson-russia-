@@ -48,7 +48,11 @@ final class BattlePassGui implements ServerGuiManager.Screen {
             return;
         }
         draw(d);
-        if (d.optInt("result") == 1) m.notifyLocal("Награда в стэше призов (Донат)", 2);
+        if (d.optInt("result") == 1 && claiming != null) {
+            com.multirium.mobile.gui.util.PrizeUi.detail(a, overlay, claiming[0], claiming[1],
+                    "Лежит в «Моих наградах» (донат)", "ОТЛИЧНО", null);
+            claiming = null;
+        }
         if (d.optInt("result") == 2) m.notifyLocal("Премиум-пропуск куплен", 2);
         if (d.optInt("result") == 3) m.notifyLocal("Действие недоступно", 1);
     }
@@ -126,77 +130,78 @@ final class BattlePassGui implements ServerGuiManager.Screen {
         data = d;
         if (scroll != null) scrollX = scroll.getScrollX();
         overlay.removeAllViews();
-        int sw = root.getWidth() > 0 ? root.getWidth() : a.getResources().getDisplayMetrics().widthPixels;
-        int sh = root.getHeight() > 0 ? root.getHeight() : a.getResources().getDisplayMetrics().heightPixels;
-        scale = Math.min(sw / 1163f, sh / 560f);
-        final int W = Math.round(sw / scale), H = Math.round(sh / scale);
-        final int listW = W - 256, listH = H - 102, cardH = (listH - 8) / 2;
-        FrameLayout win = new FrameLayout(a);
-        win.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF050203, BG, 0xFF3A0710}));
-        overlay.addView(win, new FrameLayout.LayoutParams(-1, -1));
-
+        com.multirium.mobile.gui.util.PrizeUi ui = new com.multirium.mobile.gui.util.PrizeUi(a, overlay);
+        scale = ui.k;
+        FrameLayout win = ui.screen;
         int xp = d.optInt("xp"), step = Math.max(1, d.optInt("step", 1000));
         JSONArray rewards = d.optJSONArray("rewards");
         int count = rewards == null ? 0 : rewards.length();
         int level = Math.min(count, xp / step + 1);
         boolean premium = d.optInt("premium") == 1;
 
-        box(win, "Боевой пропуск", 14, WHITE, PANEL, 16, 16, 210, 52);
-        box(win, "Сезон " + d.optInt("season"), 14, WHITE, PANEL, 240, 16, 160, 52);
-        box(win, "Уровень " + level + (level < count ? "  •  " + (xp % step) + " / " + step + " XP" : "  •  максимум"), 14, WHITE, PANEL, 414, 16, 340, 52);
-        // полоса опыта текущего уровня
-        box(win, "", 1, WHITE, LINE, 414, 72, 340, 6);
-        int bar = level < count ? 340 * (xp % step) / step : 340;
-        if (bar > 0) box(win, "", 1, WHITE, ACCENT, 414, 72, bar, 6);
-        text(win, d.optInt("days") + " дней до конца", 13, GRAY, 768, 16, 200, 52);
-        box(win, "✕", 20, WHITE, LINE, W - 64, 18, 48, 48).setOnClickListener(v -> closeRequested());
+        ui.text(win, "БОЕВОЙ ПРОПУСК", 44, WHITE, 24, 14, 390, 52);
+        ui.text(win, "МАЛИНОВАЯ РОССИЯ  •  СЕЗОН " + d.optInt("season"), 19, 0xFFFF5A7A, 24, 66, 390, 26);
+        TextView badge = ui.text(win, String.valueOf(level), 40, WHITE, 434, 16, 78, 78);
+        badge.setBackground(ui.shape(39, 0xFFFFC2CF, 0xFFF0285A, 0xFF7C0620));
+        ui.text(win, level < count ? (xp % step) + " / " + step + " XP до уровня " + (level + 1) : "Максимальный уровень", 22, WHITE, 530, 24, 470, 30);
+        ui.text(win, "", 1, WHITE, 530, 64, 470, 16).setBackground(ui.shape(8, 0, 0xFF3A141C));
+        float part = level < count ? (xp % step) / (float) step : 1f;
+        if (part > 0) ui.text(win, "", 1, WHITE, 530, 64, Math.max(16, 470 * part), 16).setBackground(ui.shape(8, 0, 0xFFFF4D74, 0xFFB00A30));
+        ui.text(win, "Осталось дней: " + d.optInt("days") + "\nБаланс: " + d.optInt("balance") + " CC", 20, GRAY, 1020, 24, 300, 62);
+        ui.button(win, "✕", 34, false, ui.w - 100, 20, 72, 72, this::closeRequested);
 
-        box(win, "Баланс: " + d.optInt("balance"), 13, GRAY, PANEL, 16, 86, 210, 50);
-        TextView buy = box(win, premium ? "ПРЕМИУМ АКТИВЕН" : "КУПИТЬ ПРЕМИУМ • " + d.optInt("price"), 13, BG, WHITE, 16, H - 82, 210, 66);
+        ui.button(win, "НАГРАДЫ", 24, !tasksTab, 24, 120, 270, 76, () -> { tasksTab = false; draw(data); });
+        ui.button(win, "ЗАДАНИЯ", 24, tasksTab, 24, 212, 270, 76, () -> { tasksTab = true; scroll = null; draw(data); });
+        TextView buy = ui.button(win, premium ? "ПРЕМИУМ АКТИВЕН" : "КУПИТЬ ПРЕМИУМ\n" + d.optInt("price") + " CC", 23, !premium, 24, ui.h - 124, 270, 100, null);
         if (!premium) buy.setOnClickListener(v -> confirmBuy(buy));
 
-        TextView rt = box(win, "НАГРАДЫ", 13, tasksTab ? GRAY : BG, tasksTab ? PANEL : WHITE, 16, 148, 210, 50);
-        TextView tt = box(win, "ЗАДАНИЯ", 13, tasksTab ? BG : GRAY, tasksTab ? WHITE : PANEL, 16, 210, 210, 50);
-        rt.setOnClickListener(v -> { tasksTab = false; draw(data); });
-        tt.setOnClickListener(v -> { tasksTab = true; scroll = null; draw(data); });
-
-        if (tasksTab) { scroll = null; drawTasks(win, tasks, listW, listH); return; }
+        int listW = ui.w - 334, listH = ui.h - 134;
+        if (tasksTab) {
+            scroll = null;
+            FrameLayout area = ui.put(win, new FrameLayout(a), 314, 110, listW, listH);
+            // список заданий свёрстан в своих единицах, поэтому переводим в них размеры
+            scale = ui.k * 1.35f;
+            drawTasks(area, tasks, Math.round(listW / 1.35f), Math.round(listH / 1.35f));
+            return;
+        }
         scroll = new HorizontalScrollView(a);
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(px(listW), px(listH));
-        slp.leftMargin = px(240);
-        slp.topMargin = px(86);
-        win.addView(scroll, slp);
+        scroll.setHorizontalScrollBarEnabled(false);
+        ui.put(win, scroll, 314, 110, listW, listH);
         FrameLayout cards = new FrameLayout(a);
-        scroll.addView(cards, new FrameLayout.LayoutParams(px(count * 230), px(listH)));
+        scroll.addView(cards, new FrameLayout.LayoutParams(ui.px(count * 262), ui.px(listH)));
+        float cardH = (listH - 12) / 2f;
 
         for (int i = 0; i < count; i++) {
             JSONArray r = rewards.optJSONArray(i);
             if (r == null) continue;
             for (int row = 0; row < 2; row++) {
-                int x = i * 230, y = row * (cardH + 8);
+                float x = i * 262, y = row * (cardH + 12);
+                final int type = r.optInt(row * 2), value = r.optInt(row * 2 + 1), lv = i, action = row + 1;
                 boolean claimed = (d.optInt(row == 0 ? "free" : "prem") & (1 << i)) != 0;
                 boolean ready = !claimed && i < level && (row == 0 || premium);
-                TextView card = box(cards, "", 1, WHITE, PANEL, x, y, 217, cardH);
-                // доступную награду видно сразу, полученную приглушаем
-                if (ready) ((GradientDrawable) card.getBackground()).setStroke(px(3), ACCENT);
-                reward(cards, r.optInt(row * 2), r.optInt(row * 2 + 1), x + 8, y + 30, 201, cardH - 68);
-                text(cards, "Ур. " + (i + 1) + (row == 0 ? "  •  Бесплатно" : "  •  Премиум"), 14,
-                        row == 0 ? GRAY : 0xFFFF5A6E, x, y + 4, 217, 24);
-                TextView b = box(cards, claimed ? "Получено" : ready ? "Забрать" : "Закрыто", 13, ready ? BG : GRAY, ready ? WHITE : BG, x + 8, y + cardH - 34, 201, 28);
-                if (claimed) card.setAlpha(0.55f);
-                final int lv = i, action = row + 1;
-                if (ready) b.setOnClickListener(v -> send(action, lv));
+                FrameLayout card = ui.card(cards, type, value, x, y, 250, cardH - 54);
+                ui.text(card, (i + 1) + (row == 0 ? "" : "  ★"), 22, row == 0 ? WHITE : 0xFFFFC94D, 8, 8, 60, 30);
+                if (claimed) card.setAlpha(.45f);
+                card.setOnClickListener(v -> com.multirium.mobile.gui.util.PrizeUi.detail(a, overlay, type, value,
+                        "Уровень " + (lv + 1) + (action == 1 ? " • бесплатная награда" : " • премиум"), ready ? "ЗАБРАТЬ" : "ПОНЯТНО",
+                        ready ? () -> claim(action, lv, type, value) : null));
+                ui.button(cards, claimed ? "✓ ПОЛУЧЕНО" : ready ? "ЗАБРАТЬ" : "ЗАКРЫТО", 22, ready, x, y + cardH - 48, 250, 46,
+                        ready ? () -> claim(action, lv, type, value) : null);
             }
         }
         scroll.post(() -> { if (scroll != null) scroll.scrollTo(scrollX, 0); });
     }
 
+    private int[] claiming;
+
+    private void claim(int action, int level, int type, int value) {
+        claiming = new int[]{type, value};
+        send(action, level);
+    }
+
     private void drawTasks(FrameLayout win, JSONArray tasks, int listW, int listH) {
         ScrollView list = new ScrollView(a);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(listW), px(listH));
-        lp.leftMargin = px(240);
-        lp.topMargin = px(86);
         win.addView(list, lp);
         FrameLayout rows = new FrameLayout(a);
         int count = tasks.length();

@@ -58,12 +58,7 @@ public final class ServerGuiManager {
         register(STYLING, new StylingGui(activity, root, this));
         register(WHEELS, new WheelGui(activity, root, this));
         register(TUNE_PHYSICS, new NitroGui(activity, root, this));
-        register(CURRENT_TASK, new Screen() {
-            public void show(JSONObject data) { update(data); }
-            public void update(JSONObject data) { if (activity.mHudManager != null) activity.mHudManager.updateCurrentTask(data.optInt("earned"), data.optInt("target")); }
-            public void close(JSONObject data) { if (activity.mHudManager != null) activity.mHudManager.updateCurrentTask(1000, 1000); }
-            public void reset() { if (activity.mHudManager != null) activity.mHudManager.resetCurrentTask(); }
-        });
+        register(CURRENT_TASK, new QuestGui(activity));
     }
     private boolean modalHud;
     void setModalHud(boolean hidden){if(modalHud==hidden)return;modalHud=hidden;((PlayerInteractionGui)screens.get(PLAYER_INTERACTION)).block(hidden);((NitroGui)screens.get(TUNE_PHYSICS)).setModal(hidden);if(activity.mHudManager!=null)activity.mHudManager.setModalHudHidden(hidden);if(activity.mChat!=null&&activity.mChat.viewGroup!=null)activity.mChat.viewGroup.setAlpha(hidden?0f:1f);}
